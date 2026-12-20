@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f0f3ea" />
+<title>Buscar voos · entre nós</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root { --ink:#2a211d; --text:#4b403a; --muted:#84776f; --line:#e9e5dc; --line-strong:#ddd7cc;
+          --canvas:#f0f3ea; --accent:#5f6b2a; --accent-soft:#f2f4e3; --accent-line:#d6dcb3;
+          --sage-dark:#335838; --sage-soft:#e8f0e2; --sage-line:#d2e1c9; --warn:#8a5a1c; --warn-soft:#fbf1e1; --warn-line:#efd9b4; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 15px/1.5 Outfit, system-ui, sans-serif; color: var(--text); background: var(--canvas); }
+  .wrap { max-width: 520px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 16px 48px; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--accent); text-decoration: none; }
+  .brand svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+  .brand svg path { fill: currentColor; stroke: none; }
+  .brand span { font-size: 21px; font-weight: 500; letter-spacing: -1px; color: var(--ink); }
+  .pill { padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); border: 1px solid var(--accent-line); color: var(--accent); font-size: 12.5px; font-weight: 500; text-decoration: none; }
+  .heading { margin: 24px 0 16px; }
+  .eyebrow { margin: 0; color: var(--accent); font-size: 11px; font-weight: 500; letter-spacing: 1.4px; }
+  h1 { margin: 6px 0 6px; color: var(--ink); font-size: 30px; font-weight: 500; letter-spacing: -.6px; line-height: 1.12; }
+  .heading p { margin: 0; color: var(--muted); }
+  h2 { margin: 26px 0 8px; color: var(--ink); font-size: 19px; font-weight: 500; }
+
+  form.card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .f.full { grid-column: 1 / -1; }
+  .f label { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .4px; }
+  .f input, .f select { font: 500 16px Outfit, sans-serif; color: var(--ink); padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: #faf9f6; width: 100%; min-width: 0; -webkit-appearance: none; appearance: none; }
+  .f input:focus, .f select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .troca { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font: 500 13px Outfit, sans-serif; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent); cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.go { grid-column: 1 / -1; font: 500 17px Outfit, sans-serif; padding: 14px; border: 0; border-radius: 14px; background: var(--ink); color: #fff; cursor: pointer; }
+  button.go:disabled { opacity: .6; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .msg { margin-top: 12px; padding: 12px 14px; border-radius: 14px; font-size: 14px; background: var(--sage-soft); border: 1px solid var(--sage-line); color: var(--sage-dark); }
+  .msg.warn { background: var(--warn-soft); border-color: var(--warn-line); color: var(--warn); }
+  .filtros { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 2px; }
+
+  .voo { width: 100%; text-align: left; font: inherit; color: inherit; display: block; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-top: 10px; cursor: pointer; }
+  .voo.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+  .voo .l1 { display: flex; align-items: center; gap: 8px; }
+  .voo img { width: 22px; height: 22px; border-radius: 5px; }
+  .voo .cia { color: var(--ink); font-weight: 500; font-size: 14px; flex: 1; }
+  .voo .preco { color: var(--ink); font-size: 19px; font-weight: 500; text-align: right; line-height: 1.1; }
+  .voo .preco small { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; }
+  .hora { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; color: var(--ink); }
+  .hora b { font-size: 20px; font-weight: 500; }
+  .hora span { color: var(--muted); font-size: 12.5px; }
+  .hora i { flex: 1; border-top: 1px dashed var(--line-strong); align-self: center; margin: 0 4px; position: relative; }
+  .hora i em { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); background: inherit; font-style: normal; font-size: 11px; color: var(--muted); padding: 0 4px; white-space: nowrap; }
+  .det { margin-top: 4px; color: var(--muted); font-size: 12.5px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; background: var(--sage-soft); color: var(--sage-dark); border: 1px solid var(--sage-line); margin-left: 4px; }
+  .tag.esc { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-line); }
+
+  .resumo { background: var(--ink); color: #efe9e2; border-radius: 18px; padding: 16px; margin-top: 14px; position: sticky; bottom: max(10px, env(safe-area-inset-bottom)); box-shadow: 0 8px 24px rgba(42,33,29,.25); }
+  .resumo .linha { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 3px 0; }
+  .resumo .tot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding-top: 8px; border-top: 1px solid #45392f; }
+  .resumo .tot b { font-size: 26px; font-weight: 500; color: #fff; }
+  .resumo a { display: block; text-align: center; margin-top: 10px; padding: 12px; border-radius: 12px; background: #fff; color: var(--ink); font-weight: 500; text-decoration: none; }
+  .bus a { display: flex; justify-content: space-between; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 8px; color: var(--ink); text-decoration: none; font-weight: 500; }
+  .bus a small { color: var(--muted); font-weight: 400; }
+  .foot { margin-top: 34px; text-align: center; color: #b3a9a2; font-size: 11px; letter-spacing: .9px; }
+  .carregando { margin-top: 14px; text-align: center; color: var(--muted); }
+  .carregando::before { content: ""; display: block; width: 26px; height: 26px; margin: 0 auto 8px; border-radius: 50%; border: 3px solid var(--accent-line); border-top-color: var(--accent); animation: gira .8s linear infinite; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .carregando::before { animation: none; } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="18" r="7.5"/><circle cx="20" cy="18" r="7.5"/><path d="m16 4 2.4 3.2L16 10.4l-2.4-3.2z"/></svg><span>entre nós</span></a>
+    <a class="pill" href="./">← Planejamento</a>
+  </div>
+
+  <div class="heading">
+    <p class="eyebrow">BUSCA AO VIVO</p>
+    <h1>Buscar voos</h1>
+    <p>Preços de agora, de todas as companhias (Gol, LATAM, Azul…), puxados do Google Flights.</p>
+  </div>
+
+  <form class="card" id="form">
+    <div class="f"><label for="de">DE</label><input id="de" list="aeros" value="VIX" autocapitalize="characters" autocomplete="off" required /></div>
+    <div class="f"><label for="para">PARA</label><input id="para" list="aeros" value="SAO" autocapitalize="characters" autocomplete="off" required /></div>
+    <datalist id="aeros">
+      <option value="VIX">Vitória</option><option value="SAO">São Paulo (todos)</option>
+      <option value="GRU">Guarulhos</option><option value="CGH">Congonhas</option><option value="VCP">Campinas (Viracopos)</option>
+      <option value="SJK">São José dos Campos</option><option value="RIO">Rio (todos)</option>
+      <option value="BSB">Brasília</option><option value="CNF">Belo Horizonte</option><option value="SSA">Salvador</option>
+    </datalist>
+    <div class="f"><label for="ida">IDA</label><input id="ida" type="date" value="2027-04-19" required /></div>
+    <div class="f"><label for="volta">VOLTA</label><input id="volta" type="date" value="2027-04-27" /></div>
+    <div class="f full"><label for="adultos">PESSOAS</label>
+      <select id="adultos"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+    <div class="troca" aria-label="Datas rápidas">
+      <button type="button" class="chip" data-ida="2027-04-19" data-volta="2027-04-27">19 → 27 abr</button>
+      <button type="button" class="chip" data-ida="2027-04-20" data-volta="2027-04-28">20 → 28 abr</button>
+      <button type="button" class="chip" data-so-ida>Só ida</button>
+    </div>
+    <button class="go" id="go">Buscar voos</button>
+  </form>
+
+  <div id="status" aria-live="polite"></div>
+
+  <section id="res" hidden>
+    <h2 id="tituloLista">Voos de ida</h2>
+    <div class="filtros" id="filtros"></div>
+    <div id="lista"></div>
+  </section>
+
+  <div class="resumo" id="resumo" hidden></div>
+
+  <h2>Ônibus</h2>
+  <p style="margin:0;color:var(--muted);font-size:13.5px">As empresas de ônibus não liberam os preços para busca automática. Estes links abrem a busca de Vitória para São Paulo em cada site.</p>
+  <div class="bus">
+    <a href="https://www.buser.com.br/onibus/vitoria-es/sao-paulo-sp" target="_blank" rel="noopener">Buser <small>a partir de ~R$ 115 →</small></a>
+    <a href="https://www.aguiabranca.com.br/" target="_blank" rel="noopener">Águia Branca <small>~14h de viagem →</small></a>
+    <a href="https://www.clickbus.com.br/viacao/kaissara" target="_blank" rel="noopener">Kaissara <small>a partir de ~R$ 243 →</small></a>
+    <a href="https://www.clickbus.com.br/onibus/vitoria-es/sao-paulo-sp" target="_blank" rel="noopener">ClickBus (várias empresas) <small>→</small></a>
+    <a href="https://www.buson.com.br/passagem-de-onibus/guarulhos-aeroporto-sp/ilhabela-sp" target="_blank" rel="noopener">Guarulhos → Ilhabela <small>~R$ 96 →</small></a>
+  </div>
+
+  <div class="foot">ENTRE NÓS · BUSCA DE VOOS</div>
+</div>
+
+<script>
+const API = "https://viagem.147-15-80-52.sslip.io/voos";
+const $ = s => document.querySelector(s);
+const brl = n => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const dur = m => m == null ? "" : `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`;
+const dataBR = s => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : "";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const TRAD = [[/^Below average legroom/i, "pouco espaço p/ pernas"], [/^Average legroom/i, "espaço p/ pernas normal"], [/^Above average legroom/i, "bom espaço p/ pernas"],
+  [/^Wi-Fi for a fee/i, "Wi-Fi pago"], [/^Free Wi-Fi/i, "Wi-Fi grátis"], [/USB/i, "USB na poltrona"], [/^Stream media/i, "filmes no celular"], [/power/i, "tomada"]];
+const traduz = t => { for (const [r, s] of TRAD) if (r.test(t)) return s; return null; };
+
+let busca = null, ida = [], voltas = [], escolhaIda = null, escolhaVolta = null, filtro = "Todas", google = "";
+
+async function chamar(params) {
+  const r = await fetch(API + "?" + new URLSearchParams(params));
+  const d = await r.json().catch(() => ({ erro: "Resposta inválida do servidor." }));
+  if (!r.ok || d.erro) throw new Error(d.erro || "Falha na busca.");
+  return d;
+}
+function status(html, warn) { $("#status").innerHTML = html ? `<div class="${warn ? "msg warn" : "msg"}">${html}</div>` : ""; }
+function carregando(txt) { $("#status").innerHTML = `<div class="carregando">${txt}</div>`; }
+
+function cardVoo(v, i, sel, porPessoa) {
+  const extras = v.extras.map(traduz).filter(Boolean).join(" · ");
+  const esc_ = v.escalas.length ? `<span class="tag esc">${v.escalas.length} escala${v.escalas.length > 1 ? "s" : ""}: ${v.escalas.map(e => esc(e.aero)).join(", ")}</span>` : `<span class="tag">direto</span>`;
+  const diaSeg = v.chega.dia && v.chega.dia !== v.sai.dia ? " (+1)" : "";
+  return `<button type="button" class="voo ${sel ? "sel" : ""}" data-i="${i}" aria-pressed="${sel}">
+    <div class="l1">${v.logo ? `<img src="${esc(v.logo)}" alt="" loading="lazy">` : ""}<span class="cia">${esc(v.cia)}</span>
+      <span class="preco">${brl(v.preco)}<small>${porPessoa}</small></span></div>
+    <div class="hora"><b>${esc(v.sai.hora)}</b><span>${esc(v.sai.aero)}</span><i><em>${dur(v.duracao)}</em></i><b>${esc(v.chega.hora)}${diaSeg}</b><span>${esc(v.chega.aero)}</span></div>
+    <div class="det">${esc(v.voos)} ${esc_}${extras ? ` · ${extras}` : ""}</div>
+  </button>`;
+}
+
+function desenhar() {
+  const naVolta = !!escolhaIda && busca.volta;
+  const base = naVolta ? voltas : ida;
+  const cias = ["Todas", ...new Set(base.map(v => v.cia))];
+  if (!cias.includes(filtro)) filtro = "Todas";
+  $("#filtros").innerHTML = cias.map(c => `<button type="button" class="chip" data-f="${esc(c)}" aria-pressed="${c === filtro}">${esc(c)}</button>`).join("")
+    + (naVolta ? `<button type="button" class="chip" id="trocarIda">← trocar ida</button>` : "");
+  const lista = base.map((v, i) => [v, i]).filter(([v]) => filtro === "Todas" || v.cia === filtro);
+  const n = +busca.adultos;
+  const legenda = busca.volta ? `ida e volta · ${n} pessoa${n > 1 ? "s" : ""}` : `só ida · ${n} pessoa${n > 1 ? "s" : ""}`;
+  $("#tituloLista").textContent = naVolta ? `Escolha a volta · ${dataBR(busca.volta)}` : `Voos de ida · ${dataBR(busca.ida)}`;
+  $("#lista").innerHTML = lista.length ? lista.map(([v, i]) => cardVoo(v, i, naVolta ? escolhaVolta === v : escolhaIda === v, legenda)).join("")
+    : `<div class="msg">Nenhum voo encontrado.</div>`;
+  $("#res").hidden = false;
+  resumo();
+}
+
+function resumo() {
+  const r = $("#resumo");
+  const v = escolhaVolta || (!busca.volta && escolhaIda);
+  if (!v) { r.hidden = true; return; }
+  const n = +busca.adultos;
+  r.innerHTML = `
+    <div class="linha"><span>Ida ${dataBR(escolhaIda.sai.dia)} · ${esc(escolhaIda.cia)}</span><span>${esc(escolhaIda.sai.hora)} → ${esc(escolhaIda.chega.hora)} ${esc(escolhaIda.chega.aero)}</span></div>
+    ${escolhaVolta ? `<div class="linha"><span>Volta ${dataBR(escolhaVolta.sai.dia)} · ${esc(escolhaVolta.cia)}</span><span>${esc(escolhaVolta.sai.hora)} ${esc(escolhaVolta.sai.aero)} → ${esc(escolhaVolta.chega.hora)}</span></div>` : ""}
+    <div class="tot"><span>Total para ${n} pessoa${n > 1 ? "s" : ""}</span><b>${brl(v.preco)}</b></div>
+    <div class="linha" style="color:#b9aea5"><span>Por pessoa</span><span>${brl(v.preco / n)}</span></div>
+    ${google ? `<a href="${esc(google)}" target="_blank" rel="noopener">Abrir no Google Flights para comprar</a>` : ""}`;
+  r.hidden = false;
+}
+
+$("#form").addEventListener("submit", async e => {
+  e.preventDefault();
+  busca = { de: $("#de").value.trim().toUpperCase(), para: $("#para").value.trim().toUpperCase(), ida: $("#ida").value, volta: $("#volta").value, adultos: $("#adultos").value };
+  escolhaIda = escolhaVolta = null; ida = voltas = []; filtro = "Todas";
+  $("#res").hidden = true; $("#resumo").hidden = true; $("#go").disabled = true;
+  carregando("Procurando voos em todas as companhias…");
+  try {
+    const d = await chamar(busca);
+    ida = d.voos; google = d.google;
+    let txt = busca.volta ? "Toque num voo de ida para ver as voltas e o preço final." : "Toque num voo para ver o total.";
+    if (d.insight?.typical_price_range) {
+      const [a, b] = d.insight.typical_price_range;
+      const nivel = { low: "baixo", typical: "normal", high: "alto" }[d.insight.price_level] || "";
+      txt = `Preço <b>${nivel}</b> para essas datas. O normal fica entre ${brl(a)} e ${brl(b)}.<br>` + txt;
+    }
+    status(txt);
+    desenhar();
+  } catch (err) { status(esc(err.message), true); }
+  $("#go").disabled = false;
+});
+
+$("#lista").addEventListener("click", async e => {
+  const b = e.target.closest(".voo"); if (!b) return;
+  const i = +b.dataset.i;
+  if (escolhaIda && busca.volta) { escolhaVolta = voltas[i]; desenhar(); return; }
+  escolhaIda = ida[i]; escolhaVolta = null;
+  if (!busca.volta) { desenhar(); return; }
+  carregando("Buscando as voltas para essa ida…");
+  try {
+    const d = await chamar({ ...busca, token: escolhaIda.token });
+    voltas = d.voos; filtro = "Todas";
+    status("O preço de cada volta já é o total da ida + volta.");
+    desenhar(); window.scrollTo({ top: $("#res").offsetTop - 10, behavior: "smooth" });
+  } catch (err) { escolhaIda = null; status(esc(err.message), true); }
+});
+
+$("#filtros").addEventListener("click", e => {
+  if (e.target.id === "trocarIda") { escolhaIda = escolhaVolta = null; voltas = []; status("Toque num voo de ida para ver as voltas."); desenhar(); return; }
+  const c = e.target.closest("[data-f]"); if (c) { filtro = c.dataset.f; desenhar(); }
+});
+
+document.querySelector(".troca").addEventListener("click", e => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  if (c.hasAttribute("data-so-ida")) $("#volta").value = "";
+  else { $("#ida").value = c.dataset.ida; $("#volta").value = c.dataset.volta; }
+  document.querySelectorAll(".troca .chip").forEach(x => x.setAttribute("aria-pressed", x === c));
+});
+</script>
+</body>
+</html>

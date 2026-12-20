@@ -73,6 +73,9 @@
   .dica { margin: 8px 0 0; color: var(--sage-dark); font-size: 13px; }
   .semcot { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: #faf9f6; border: 1px dashed var(--line-strong); color: var(--muted); font-size: 13px; }
   .sum em { font-style: normal; color: #b9aea5; font-size: 12px; }
+  .buscar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--ink); color: #fff; text-decoration: none; font-size: 22px; }
+  .buscar b { display: block; font-size: 17px; font-weight: 500; }
+  .buscar small { display: block; color: #b9aea5; font-size: 13px; }
   .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 14px; font-size: 14px; cursor: pointer; }
   .check input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); flex: none; }
 
@@ -116,6 +119,8 @@
     <h1>Vitória → São Paulo → Ilhabela</h1>
     <p>Quanto custa ir de avião ou de ônibus, o que cada empresa oferece e o total para o casal. Abril de 2027.</p>
   </div>
+
+  <a class="buscar" href="busca.html"><span><b>Buscar voos ao vivo</b><small>Preço de agora em todas as companhias, para qualquer data</small></span><span aria-hidden="true">→</span></a>
 
   <h2>Quando</h2>
   <p class="sub">As duas opções têm 8 noites. Toque para trocar.</p>
@@ -230,7 +235,7 @@ const ONIBUS = [
     meta: "Rodoviária de Vitória → Tietê",
     sim: ["Passagem a partir de ~R$ 243", "Sai da rodoviária, com bilhete comum"],
     nao: ["Cerca de 17h20 de viagem", "Esgota rápido em feriado"],
-    link: "https://www.kaissara.com.br/" },
+    link: "https://www.clickbus.com.br/viacao/kaissara" },
   { id: "buser", nome: "Buser", tag: "preço variável", preco: 200, horas: "~15h",
     meta: "Embarque em pontos de Vitória (ex.: Av. N. Sra. da Penha)",
     sim: ["Já apareceu a partir de ~R$ 115", "Compra e embarque pelo app"],
