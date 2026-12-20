@@ -49,6 +49,7 @@
   .voo img { width: 22px; height: 22px; border-radius: 5px; }
   .voo .cia { color: var(--ink); font-weight: 500; font-size: 14px; flex: 1; }
   .voo .preco { color: var(--ink); font-size: 19px; font-weight: 500; text-align: right; line-height: 1.1; }
+  .voo .preco small b { font-weight: 600; color: var(--accent); }
   .voo .preco small { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; }
   .hora { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; color: var(--ink); }
   .hora b { font-size: 20px; font-weight: 500; }
@@ -179,9 +180,11 @@ function desenhar() {
     + (naVolta ? `<button type="button" class="chip" id="trocarIda">← trocar ida</button>` : "");
   const lista = base.map((v, i) => [v, i]).filter(([v]) => filtro === "Todas" || v.cia === filtro);
   const n = +busca.adultos;
-  const legenda = busca.volta ? `ida e volta · ${n} pessoa${n > 1 ? "s" : ""}` : `só ida · ${n} pessoa${n > 1 ? "s" : ""}`;
+  const pass = n * (busca.volta ? 2 : 1); // nº de passagens que o preço já cobre
+  const legenda = v => `<b>${busca.volta ? "TOTAL ida e volta" : "TOTAL só ida"}</b> · ${n} pessoa${n > 1 ? "s" : ""}`
+    + (pass > 1 ? `<br>${pass} passagens de ~${brl(v.preco / pass)}` : "");
   $("#tituloLista").textContent = naVolta ? `Escolha a volta · ${dataBR(busca.volta)}` : `Voos de ida · ${dataBR(busca.ida)}`;
-  $("#lista").innerHTML = lista.length ? lista.map(([v, i]) => cardVoo(v, i, naVolta ? escolhaVolta === v : escolhaIda === v, legenda)).join("")
+  $("#lista").innerHTML = lista.length ? lista.map(([v, i]) => cardVoo(v, i, naVolta ? escolhaVolta === v : escolhaIda === v, legenda(v))).join("")
     : `<div class="msg">Nenhum voo encontrado.</div>`;
   $("#res").hidden = false;
   resumo();
@@ -195,8 +198,9 @@ function resumo() {
   r.innerHTML = `
     <div class="linha"><span>Ida ${dataBR(escolhaIda.sai.dia)} · ${esc(escolhaIda.cia)}</span><span>${esc(escolhaIda.sai.hora)} → ${esc(escolhaIda.chega.hora)} ${esc(nome(escolhaIda.chega.aero))}</span></div>
     ${escolhaVolta ? `<div class="linha"><span>Volta ${dataBR(escolhaVolta.sai.dia)} · ${esc(escolhaVolta.cia)}</span><span>${esc(escolhaVolta.sai.hora)} ${esc(nome(escolhaVolta.sai.aero))} → ${esc(escolhaVolta.chega.hora)}</span></div>` : ""}
-    <div class="tot"><span>Total para ${n} pessoa${n > 1 ? "s" : ""}</span><b>${brl(v.preco)}</b></div>
-    <div class="linha" style="color:#b9aea5"><span>Por pessoa</span><span>${brl(v.preco / n)}</span></div>
+    <div class="tot"><span>TOTAL ${busca.volta ? "ida e volta" : "só ida"}<br>${n} pessoa${n > 1 ? "s" : ""}</span><b>${brl(v.preco)}</b></div>
+    <div class="linha" style="color:#b9aea5"><span>Por pessoa (${busca.volta ? "ida + volta" : "só ida"})</span><span>${brl(v.preco / n)}</span></div>
+    ${busca.volta ? `<div class="linha" style="color:#b9aea5"><span>${n * 2} passagens (${n} de ida + ${n} de volta)</span><span>~${brl(v.preco / (n * 2))} cada</span></div>` : ""}
     ${google ? `<a href="${esc(google)}" target="_blank" rel="noopener">Abrir no Google Flights para comprar</a>` : ""}`;
   r.hidden = false;
 }
@@ -210,7 +214,7 @@ $("#form").addEventListener("submit", async e => {
   try {
     const d = await chamar(busca);
     ida = d.voos; google = d.google;
-    let txt = busca.volta ? "Toque num voo de ida para ver as voltas e o preço final." : "Toque num voo para ver o total.";
+    let txt = busca.volta ? "O preço de cada voo já é o <b>TOTAL da viagem</b>: ida e volta, todas as pessoas. Toque num voo de ida para escolher a volta." : "Toque num voo para ver o total.";
     if (d.insight?.typical_price_range) {
       const [a, b] = d.insight.typical_price_range;
       const nivel = { low: "baixo", typical: "normal", high: "alto" }[d.insight.price_level] || "";
@@ -232,7 +236,7 @@ $("#lista").addEventListener("click", async e => {
   try {
     const d = await chamar({ ...busca, token: escolhaIda.token });
     voltas = d.voos; filtro = "Todas";
-    status("O preço de cada volta já é o total da ida + volta.");
+    status("<b>Não precisa somar:</b> o preço de cada volta já é o TOTAL da ida + volta, para todas as pessoas.");
     desenhar(); window.scrollTo({ top: $("#res").offsetTop - 10, behavior: "smooth" });
   } catch (err) { escolhaIda = null; status(esc(err.message), true); }
 });

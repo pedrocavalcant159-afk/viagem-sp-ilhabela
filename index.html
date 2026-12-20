@@ -160,7 +160,7 @@
     <div class="price">
       <label for="litoranea">Litorânea, por pessoa e por trecho</label>
       <span class="money">R$ <input id="litoranea" inputmode="decimal" value="96" aria-label="Preço do ônibus Litorânea por pessoa e por trecho" /></span>
-      <span style="color:var(--muted);font-size:13px">2 pessoas × ida e volta</span>
+      <span style="color:var(--muted);font-size:13px"><b>Total ida e volta</b><br>2 pessoas (4 passagens)</span>
       <span class="total" id="totIlha"></span>
     </div>
     <div class="links">
@@ -173,7 +173,7 @@
     <br><br>Outra opção é o <b>transfer</b> direto de Guarulhos até a ilha: R$ 115 a R$ 140 por pessoa de van, ou R$ 180 a R$ 250 de carro.
   </div>
 
-  <h2>Total para o casal</h2>
+  <h2>Total da viagem · ida e volta · 2 pessoas</h2>
   <p class="sub" id="sumSub"></p>
   <div class="sum" id="sum"></div>
 
@@ -296,7 +296,7 @@ function card(o, onibus) {
     <div class="price">
       <label for="p-${o.id}">${onibus ? "Por pessoa, só ida" : "Por pessoa, ida e volta"}</label>
       <span class="money">R$ <input id="p-${o.id}" data-id="${o.id}" inputmode="decimal" value="${v}" /></span>
-      <span style="color:var(--muted);font-size:13px">${onibus ? "2 pessoas × ida e volta" : "2 pessoas"}</span>
+      <span style="color:var(--muted);font-size:13px"><b>Total ida e volta</b><br>2 pessoas (4 passagens)</span>
       <span class="total" id="t-${o.id}"></span>
     </div>
     <div class="links">${onibus ? `<a href="${o.link}" target="_blank" rel="noopener">Ver horários e preço</a>` : links(o)}</div>
@@ -320,9 +320,9 @@ const custo = (o, onibus) => {
 
 function calc() {
   const ilha = num($("#litoranea")) * 2 * 2;
-  $("#totIlha").innerHTML = `${brl(ilha)}<small>para o casal</small>`;
-  CIAS.forEach(o => $(`#t-${o.id}`).innerHTML = `${brl(custo(o))}<small>para o casal${$("#mala").checked ? ", com mala" : ""}</small>`);
-  ONIBUS.forEach(o => $(`#t-${o.id}`).innerHTML = `${brl(custo(o, true))}<small>ida e volta, casal</small>`);
+  $("#totIlha").innerHTML = `${brl(ilha)}<small>ida e volta, 2 pessoas</small>`;
+  CIAS.forEach(o => $(`#t-${o.id}`).innerHTML = `${brl(custo(o))}<small>ida e volta, 2 pessoas${$("#mala").checked ? ", com mala" : ""}</small>`);
+  ONIBUS.forEach(o => $(`#t-${o.id}`).innerHTML = `${brl(custo(o, true))}<small>ida e volta, 2 pessoas</small>`);
 
   const maisBarata = CIAS.reduce((a, b) => custo(b) < custo(a) ? b : a);
   CIAS.forEach(o => { const t = $(`#tag-${o.id}`); const sim = o === maisBarata;
@@ -339,7 +339,7 @@ function calc() {
     ${modo === "aviao" && cot(melhor) ? `<div class="line" style="color:#b9aea5;font-size:13px"><span>Ida ${cot(melhor).ida[2]} ${cot(melhor).ida[3]} → ${cot(melhor).ida[4]} ${cot(melhor).ida[5]} · volta ${cot(melhor).volta[2]} → ${cot(melhor).volta[4]}</span><span></span></div>` : ""}
     <div class="line"><span>Ônibus São Paulo ⇄ São Sebastião</span><span>${brl(ilha)}</span></div>
     <div class="line"><span>Balsa a pé para Ilhabela</span><span>grátis</span></div>
-    <div class="big"><small>Total dos dois</small><b>${brl(ida + ilha)}</b></div>
+    <div class="big"><small>TOTAL ida e volta<br>2 pessoas, tudo somado</small><b>${brl(ida + ilha)}</b></div>
     <div style="text-align:right;color:#b9aea5;font-size:13px">${brl((ida + ilha) / 2)} por pessoa</div>`;
 
   const linhas = [...CIAS.map(o => [`Avião ${o.nome} ${cot(o) ? "(real)" : "(ref.)"}`, custo(o)]), ...ONIBUS.map(o => [`Ônibus ${o.nome} (${o.horas})`, custo(o, true)])]
