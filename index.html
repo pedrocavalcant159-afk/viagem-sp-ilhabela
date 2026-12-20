@@ -35,6 +35,12 @@
   .seg button { font: inherit; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: #fff; color: var(--text); cursor: pointer; }
   .seg button b { display: block; color: var(--ink); font-size: 17px; font-weight: 500; }
   .seg button small { color: var(--muted); font-size: 12.5px; }
+  .seg .del { float: right; margin: -4px -6px 0 0; padding: 2px 6px; color: var(--muted); font-size: 18px; line-height: 1; }
+  .seg .mais { border-style: dashed; color: var(--accent); font-weight: 500; text-align: center; }
+  .novaData { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 10px; }
+  .novaData label { display: block; color: var(--accent); font-size: 11px; font-weight: 500; letter-spacing: 1.4px; margin-bottom: 4px; }
+  .novaData input { width: 100%; min-width: 0; font: 500 16px Outfit, sans-serif; color: var(--ink); padding: 9px 8px; border: 1px solid var(--line-strong); border-radius: 12px; background: #faf9f6; -webkit-appearance: none; appearance: none; }
+  .novaData button { grid-column: 1 / -1; font: 500 16px Outfit, sans-serif; color: #fff; background: var(--accent); border: 0; border-radius: 12px; padding: 11px 14px; }
   .seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
   .seg button:focus-visible, a:focus-visible, input:focus-visible, label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -140,11 +146,13 @@
   <a class="buscar" id="lkHoteis" href="hoteis.html" style="margin-top:8px"><span><b>Buscar hospedagem</b><small id="lkHoteisSub">Hotéis, pousadas e casas em Ilhabela, com o total da estadia</small></span><span aria-hidden="true">→</span></a>
 
   <h2>Quando</h2>
-  <p class="sub">As duas opções têm 8 noites. Toque para trocar.</p>
-  <div class="seg" id="datas">
-    <button type="button" data-d="0" aria-pressed="true"><b>19 → 27 abr</b><small>seg → ter</small></button>
-    <button type="button" data-d="1" aria-pressed="false"><b>20 → 28 abr</b><small>ter → qua</small></button>
-  </div>
+  <p class="sub">Toque para trocar ou adicione outras datas.</p>
+  <div class="seg" id="datas"></div>
+  <form class="card novaData" id="novaData" hidden>
+    <div><label for="ndIda">IDA</label><input id="ndIda" type="date" required /></div>
+    <div><label for="ndVolta">VOLTA</label><input id="ndVolta" type="date" required /></div>
+    <button>Adicionar</button>
+  </form>
   <div class="note warn" id="notaData"></div>
 
   <section id="passeios" hidden>
@@ -222,6 +230,21 @@ const DATAS = [
   { ida: "2027-04-19", volta: "2027-04-27", txt: "Ida na <b>segunda, 19/04</b> e volta na <b>terça, 27/04</b>. Vocês saem antes do feriado de Tiradentes (quarta, 21/04), o que costuma ajudar no preço da ida." },
   { ida: "2027-04-20", volta: "2027-04-28", txt: "Ida na <b>terça, 20/04</b>, véspera do feriado de Tiradentes (quarta, 21/04). Esse dia costuma ser disputado e mais caro. A volta na <b>quarta, 28/04</b> é um dia calmo." },
 ];
+const FIXAS = DATAS.length; // as duas primeiras têm cotação real dos prints; as outras o casal adiciona
+const extras = JSON.parse(localStorage.getItem("viagem-datas-extra") || "[]");
+const SEM = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"], MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const dia = s => new Date(s + "T12:00");
+const noites = (a, b) => Math.round((dia(b) - dia(a)) / 864e5);
+const noNa = s => dia(s).getDay() % 6 ? "na" : "no"; // no sábado/domingo, na segunda
+const dm = s => s.slice(8) + "/" + s.slice(5, 7);
+const nova = (ida, volta) => ({ ida, volta, txt: `Ida ${noNa(ida)} <b>${SEM[dia(ida).getDay()]}, ${dm(ida)}</b> e volta ${noNa(volta)} <b>${SEM[dia(volta).getDay()]}, ${dm(volta)}</b>: ${noites(ida, volta)} noites. Data que vocês adicionaram.` });
+for (const [ida, volta] of extras) DATAS.push(nova(ida, volta));
+
+function desenharDatas() {
+  const curto = s => `${+s.slice(8)} ${MES[+s.slice(5, 7) - 1]}`;
+  $("#datas").innerHTML = DATAS.map((x, i) => `<button type="button" data-d="${i}" aria-pressed="${i === d}">${i >= FIXAS ? `<span class="del" data-del="${i}" aria-label="Apagar essa data">×</span>` : ""}<b>${curto(x.ida)} → ${curto(x.volta)}</b><small>${SEM[dia(x.ida).getDay()].slice(0, 3)} → ${SEM[dia(x.volta).getDay()].slice(0, 3)} · ${noites(x.ida, x.volta)} noites</small></button>`).join("")
+    + `<button type="button" class="mais" id="maisData">+ Outra data</button>`;
+}
 
 // preço = referência por pessoa, ida e volta (avião) ou só ida (ônibus)
 // cot[data] = cotação real tirada dos apps em 20/12/2026 (total do casal, com taxas)
@@ -284,7 +307,8 @@ const lerNum = s => { s = String(s).trim();
   return Math.max(0, parseFloat(s) || 0); };
 const num = el => lerNum(el.value);
 const salvo = JSON.parse(localStorage.getItem("viagem-precos-v2") || "{}");
-const chave = id => `${id}-${d}`; // preço digitado vale só para a data escolhida
+// preço digitado vale só para a data escolhida; datas adicionadas usam as próprias datas na chave porque podem ser apagadas
+const chave = id => d < FIXAS ? `${id}-${d}` : `${id}-${DATAS[d].ida}_${DATAS[d].volta}`;
 let d = 0, modo = "aviao";
 const cot = o => o.cot && o.cot[d];
 const precoInicial = o => salvo[chave(o.id)] ?? (cot(o) ? +(cot(o).total / 2).toFixed(2) : o.preco);
@@ -416,13 +440,38 @@ function setDestino(n) {
 
 function setData(i) {
   d = i;
-  document.querySelectorAll("#datas button").forEach(b => b.setAttribute("aria-pressed", b.dataset.d == i));
+  desenharDatas();
   $("#notaData").innerHTML = DATAS[i].txt;
   setDestino(destino);
   render();
 }
 
-$("#datas").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setData(+b.dataset.d); });
+$("#datas").addEventListener("click", e => {
+  const del = e.target.closest("[data-del]");
+  if (del) {
+    const i = +del.dataset.del;
+    extras.splice(i - FIXAS, 1); DATAS.splice(i, 1);
+    localStorage.setItem("viagem-datas-extra", JSON.stringify(extras));
+    return setData(d === i ? 0 : d > i ? d - 1 : d);
+  }
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "maisData") { $("#novaData").hidden = false; $("#ndIda").focus(); return; }
+  setData(+b.dataset.d);
+});
+const hojeISO = new Date().toISOString().slice(0, 10);
+$("#ndIda").min = $("#ndVolta").min = hojeISO;
+$("#ndIda").addEventListener("change", () => { $("#ndVolta").min = $("#ndIda").value || hojeISO; });
+$("#novaData").addEventListener("submit", e => {
+  e.preventDefault();
+  const ida = $("#ndIda").value, volta = $("#ndVolta").value;
+  if (!ida || !volta || ida < hojeISO || volta <= ida) return alert("A volta precisa ser depois da ida, e a ida a partir de hoje.");
+  const ja = DATAS.findIndex(x => x.ida === ida && x.volta === volta);
+  if (ja >= 0) { $("#novaData").hidden = true; return setData(ja); }
+  extras.push([ida, volta]); localStorage.setItem("viagem-datas-extra", JSON.stringify(extras));
+  DATAS.push(nova(ida, volta));
+  $("#novaData").hidden = true; $("#novaData").reset();
+  setData(DATAS.length - 1);
+});
 $("#modo").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   modo = b.dataset.m;
