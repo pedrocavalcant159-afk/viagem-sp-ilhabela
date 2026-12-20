@@ -44,11 +44,18 @@ export function validar(q) {
   return { de, para, ida, volta, adultos };
 }
 
+const lugarOk = v => /^[\p{L}\s.,'-]{2,60}$/u.test(v);
+
+export function validarLugar(q) {
+  const lugar = String(q.get("q") || "").trim();
+  return lugarOk(lugar) ? { lugar } : { erro: "Cidade inválida." };
+}
+
 export function validarHotel(q) {
   const cidade = String(q.get("cidade") || "").trim();
   const entrada = data(q.get("entrada")), saida = data(q.get("saida"));
   const adultos = +q.get("adultos") || 1;
-  if (!/^[\p{L}\s.,'-]{2,60}$/u.test(cidade)) return { erro: "Cidade inválida." };
+  if (!lugarOk(cidade)) return { erro: "Cidade inválida." };
   if (!entrada || !saida || saida <= entrada) return { erro: "Datas de entrada e saída inválidas." };
   if (adultos < 1 || adultos > 6) return { erro: "Escolha de 1 a 6 adultos." };
   return { cidade, entrada, saida, adultos, casa: q.get("tipo") === "casa" };
@@ -125,6 +132,20 @@ async function buscarHoteis(p) {
   return { hoteis, google: d.search_metadata?.google_hotels_url || "", cache: d.cache };
 }
 
+// acha o aeroporto mais perto de qualquer cidade digitada (ex.: Arraial d'Ajuda -> BPS, 5 km)
+export function resumirLugar(d) {
+  for (const s of d.suggestions || []) {
+    const a = s.airports?.[0] || (s.type === "airport" ? { id: s.id, name: s.name, city: s.name } : null);
+    if (a && /^[A-Z]{3}$/.test(a.id)) return { lugar: s.name, codigo: a.id, aeroporto: a.name, cidade: a.city || s.name, distancia: a.distance || "" };
+  }
+  return { erro: "Não achei aeroporto para essa cidade. Confira o nome." };
+}
+
+async function buscarLugar(p) {
+  const d = await serp({ engine: "google_flights_autocomplete", q: p.lugar });
+  return d.erro ? d : resumirLugar(d);
+}
+
 const server = http.createServer(async (req, res) => {
   const origem = req.headers.origin;
   const headers = { "Content-Type": "application/json; charset=utf-8", "Vary": "Origin", "Cache-Control": "no-store" };
@@ -134,7 +155,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   if (req.method === "OPTIONS") return responder(204, {});
   if (url.pathname === "/saude") return responder(200, { ok: true });
-  const rota = { "/voos": [validar, buscarVoos], "/hoteis": [validarHotel, buscarHoteis] }[url.pathname];
+  const rota = { "/voos": [validar, buscarVoos], "/hoteis": [validarHotel, buscarHoteis], "/aeroporto": [validarLugar, buscarLugar] }[url.pathname];
   if (req.method !== "GET" || !rota) return responder(404, { erro: "não encontrado" });
   if (origem && !ORIGENS.includes(origem)) return responder(403, { erro: "origem não permitida" });
 

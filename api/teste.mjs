@@ -26,3 +26,11 @@ const r = resumirHotel({ name: "X", type: "vacation rental", total_rate: { extra
   prices: [{ source: "Booking.com", rate_per_night: { extracted_lowest: 153 }, free_cancellation: true }] });
 assert.deepEqual([r.tipo, r.total, r.sites[0].site, r.sites[0].cancela], ["casa", 1224, "Booking.com", true]);
 console.log("ok: hotéis");
+
+const { resumirLugar, validarLugar } = await import("./server.mjs");
+assert.equal(validarLugar(new URLSearchParams({ q: "Arraial d'Ajuda" })).lugar, "Arraial d'Ajuda");
+assert.ok(validarLugar(new URLSearchParams({ q: "x&api_key=1" })).erro);
+assert.deepEqual(resumirLugar({ suggestions: [{ name: "Arraial d'Ajuda", type: "city", airports: [{ name: "Aeroporto de Porto Seguro", id: "BPS", city: "Porto Seguro", distance: "5 km" }] }] }),
+  { lugar: "Arraial d'Ajuda", codigo: "BPS", aeroporto: "Aeroporto de Porto Seguro", cidade: "Porto Seguro", distancia: "5 km" });
+assert.ok(resumirLugar({ suggestions: [{ name: "Lugar", type: "city", airports: [] }] }).erro);
+console.log("ok: aeroporto da cidade");

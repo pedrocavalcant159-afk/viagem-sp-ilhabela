@@ -91,7 +91,7 @@
 
   <form class="card" id="form">
     <div class="f full"><label for="de">SAINDO DE</label><select id="de"></select></div>
-    <div class="f full"><label for="para">INDO PARA</label><select id="para"></select></div>
+    <div class="f full"><label for="para">INDO PARA</label><input id="para" list="lugares" autocomplete="off" placeholder="Digite qualquer cidade" required /><datalist id="lugares"></datalist></div>
     <div class="f"><label for="ida">IDA</label><input id="ida" type="date" value="2027-04-19" required /></div>
     <div class="f"><label for="volta">VOLTA</label><input id="volta" type="date" value="2027-04-27" /></div>
     <div class="f full"><label for="adultos">PESSOAS</label>
@@ -143,8 +143,22 @@ const CIDADES = [["VIX","Vitória"],["SAO","São Paulo (todos os aeroportos)"],[
   ["SLZ","São Luís"],["THE","Teresina"],["BEL","Belém"],["MAO","Manaus"],["IGU","Foz do Iguaçu"],["CWB","Curitiba"],["FLN","Florianópolis"],["NVT","Navegantes (Balneário Camboriú)"],
   ["POA","Porto Alegre"],["CGR","Campo Grande"],["CGB","Cuiabá"],["GYN","Goiânia"],["BYO","Bonito"],["SJK","São José dos Campos"],["UDI","Uberlândia"],["RAO","Ribeirão Preto"]];
 for (const [c, n] of CIDADES) if (!NOMES[c] && !/todos/.test(n)) NOMES[c] = n.split(" (")[0];
-for (const [id, padrao] of [["de", "Vitória"], ["para", "São Paulo (todos os aeroportos)"]])
-  $("#" + id).innerHTML = CIDADES.map(([c, n]) => `<option value="${c}" ${n === padrao ? "selected" : ""}>${n}</option>`).join("");
+$("#de").innerHTML = CIDADES.map(([c, n]) => `<option value="${c}" ${n === "Vitória" ? "selected" : ""}>${n}</option>`).join("");
+$("#lugares").innerHTML = CIDADES.map(([, n]) => `<option value="${n}">`).join("");
+$("#para").value = "São Paulo (todos os aeroportos)";
+// nome digitado -> código do aeroporto: primeiro a lista, depois o servidor acha o aeroporto mais perto
+const simples = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+async function aeroportoDe(texto) {
+  const t = simples(texto);
+  const achou = CIDADES.find(([, n]) => simples(n) === t || simples(n.split(/ \(| ·/)[0]) === t);
+  if (achou) return { codigo: achou[0] };
+  if (/^[a-z]{3}$/.test(t)) return { codigo: t.toUpperCase() };
+  const r = await fetch(API.replace("/voos", "/aeroporto") + "?" + new URLSearchParams({ q: texto.trim() }));
+  const j = await r.json().catch(() => ({ erro: "Não achei essa cidade." }));
+  if (j.erro) throw new Error(j.erro);
+  NOMES[j.codigo] ||= j.cidade;
+  return j;
+}
 const nome = c => NOMES[c] || c;
 { const q = new URLSearchParams(location.search); // vindo da página inicial: destino e datas já escolhidos
   if (q.get("para")) $("#para").value = q.get("para");
@@ -214,7 +228,9 @@ function resumo() {
 
 $("#form").addEventListener("submit", async e => {
   e.preventDefault();
-  busca = { de: $("#de").value, para: $("#para").value, ida: $("#ida").value, volta: $("#volta").value, adultos: $("#adultos").value };
+  let lugar;
+  try { lugar = await aeroportoDe($("#para").value); } catch (err) { status(esc(err.message), true); return; }
+  busca = { de: $("#de").value, para: lugar.codigo, ida: $("#ida").value, volta: $("#volta").value, adultos: $("#adultos").value };
   if (busca.volta && busca.volta < busca.ida) { status("A volta precisa ser depois da ida.", true); return; }
   escolhaIda = escolhaVolta = null; ida = voltas = []; filtro = "Todas"; gIda = gVolta = "";
   $("#res").hidden = true; $("#resumo").hidden = true; $("#go").disabled = true;
@@ -228,7 +244,8 @@ $("#form").addEventListener("submit", async e => {
     ]);
     ida = di.voos; gIda = di.google;
     if (dv) { voltas = dv.voos; gVolta = dv.google; }
-    status(busca.volta ? "Preço <b>exato de cada passagem</b>, por pessoa. Escolha a ida e depois a volta: pode ser de companhias diferentes." : "Preço exato de cada passagem, por pessoa.");
+    const perto = lugar.aeroporto ? `Aeroporto mais perto: <b>${esc(lugar.aeroporto)}</b>${lugar.distancia ? `, a ${esc(lugar.distancia)} de ${esc(lugar.lugar)}` : ""}. ` : "";
+    status(perto + (busca.volta ? "Preço <b>exato de cada passagem</b>, por pessoa. Escolha a ida e depois a volta: pode ser de companhias diferentes." : "Preço exato de cada passagem, por pessoa."));
     desenhar();
   } catch (err) { status(esc(err.message), true); }
   $("#go").disabled = false;

@@ -76,9 +76,12 @@
   .buscar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--ink); color: #fff; text-decoration: none; font-size: 22px; }
   .buscar b { display: block; font-size: 17px; font-weight: 500; }
   .buscar small { display: block; color: #b9aea5; font-size: 13px; }
-  .destino { margin-top: 14px; }
+  .destino { margin: 14px 0 22px; }
+  .destino form { display: flex; gap: 8px; }
+  .destino button { flex: none; font: 500 16px Outfit, sans-serif; color: #fff; background: var(--accent); border: 0; border-radius: 12px; padding: 0 16px; }
+  .destino small { display: block; margin-top: 8px; color: var(--muted); font-size: 12.5px; }
   .destino label { display: block; color: var(--accent); font-size: 11px; font-weight: 500; letter-spacing: 1.4px; margin-bottom: 6px; }
-  .destino select { width: 100%; font: 500 18px Outfit, sans-serif; color: var(--ink); padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: #faf9f6; -webkit-appearance: none; appearance: none; }
+  .destino input { flex: 1; min-width: 0; width: 100%; font: 500 18px Outfit, sans-serif; color: var(--ink); padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: #faf9f6; -webkit-appearance: none; appearance: none; }
   .passeio .pp { color: var(--ink); font-size: 17px; font-weight: 500; text-align: right; white-space: nowrap; }
   .passeio .pp small { display: block; max-width: 150px; color: var(--muted); font-size: 11.5px; font-weight: 400; white-space: normal; }
   .passeio p { margin: 6px 0 0; font-size: 14px; }
@@ -128,7 +131,9 @@
 
   <div class="card destino">
     <label for="destino">PARA ONDE VOCÊS VÃO?</label>
-    <select id="destino"></select>
+    <form id="formDestino"><input id="destino" list="sugestoes" autocomplete="off" placeholder="Digite qualquer cidade" /><button>Ir</button></form>
+    <datalist id="sugestoes"></datalist>
+    <small>Pode digitar qualquer lugar, até fora do Brasil. As sugestões aparecem enquanto digita.</small>
   </div>
 
   <a class="buscar" id="lkVoos" href="busca.html"><span><b>Buscar voos ao vivo</b><small>Preço de agora em todas as companhias, para qualquer data</small></span><span aria-hidden="true">→</span></a>
@@ -371,20 +376,24 @@ function calc() {
     linhas.map(([n, v]) => `<tr><td>${n}</td><td>${brl(v)}</td></tr>`).join("");
 }
 
-// [nome, código do voo, cidade da hospedagem]
-const DESTINOS = [["Ilhabela", "GRU", "Ilhabela"], ["Fortaleza", "FOR", "Fortaleza"], ["Foz do Iguaçu", "IGU", "Foz do Iguaçu"], ["São Paulo", "SAO", "São Paulo"],
-  ["Rio de Janeiro", "RIO", "Rio de Janeiro"], ["Salvador", "SSA", "Salvador"], ["Porto Seguro", "BPS", "Porto Seguro"], ["Maceió", "MCZ", "Maceió"],
-  ["Porto de Galinhas", "REC", "Porto de Galinhas"], ["Natal", "NAT", "Natal"], ["Fernando de Noronha", "FEN", "Fernando de Noronha"],
-  ["Jericoacoara", "FOR", "Jericoacoara"], ["Florianópolis", "FLN", "Florianópolis"], ["Balneário Camboriú", "NVT", "Balneário Camboriú"],
-  ["Gramado", "POA", "Gramado"], ["Bonito", "BYO", "Bonito"]];
+// só sugestões: qualquer cidade digitada vale (a busca de voos acha o aeroporto mais perto)
+const DESTINOS = ["Ilhabela", "Fortaleza", "Foz do Iguaçu", "São Paulo", "Rio de Janeiro", "Salvador", "Porto Seguro", "Maceió", "Porto de Galinhas",
+  "Natal", "Fernando de Noronha", "Jericoacoara", "Florianópolis", "Balneário Camboriú", "Gramado", "Bonito", "Arraial d'Ajuda", "Trancoso",
+  "Búzios", "Paraty", "Ubatuba", "Chapada Diamantina", "Lençóis Maranhenses", "Maragogi", "Pipa", "Campos do Jordão", "Buenos Aires", "Santiago", "Lisboa"];
+const simples = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 let destino = localStorage.getItem("viagem-destino") || "Ilhabela", PASSEIOS = null;
 // passeios vêm do organizador Entre Nós (mesmo domínio), para não manter duas listas
 import("https://pedrocavalcant159-afk.github.io/Planejamento/lib/viagem.js").then(m => { PASSEIOS = m.PASSEIOS; setDestino(destino); }).catch(() => {});
-$("#destino").innerHTML = DESTINOS.map(([n]) => `<option ${n === destino ? "selected" : ""}>${n}</option>`).join("");
+$("#sugestoes").innerHTML = DESTINOS.map(n => `<option value="${n}">`).join("");
+$("#destino").value = destino;
 $("#destino").addEventListener("change", e => setDestino(e.target.value));
+$("#formDestino").addEventListener("submit", e => { e.preventDefault(); $("#destino").blur(); setDestino($("#destino").value); });
 
 function setDestino(n) {
-  const [nomeD, cod, cidade] = DESTINOS.find(x => x[0] === n) || DESTINOS[0];
+  n = n.trim().replace(/\s+/g, " ").slice(0, 60);
+  if (n.length < 2) n = "Ilhabela";
+  const nomeD = DESTINOS.find(x => simples(x) === simples(n)) || n, cidade = nomeD;
+  $("#destino").value = nomeD;
   destino = nomeD; localStorage.setItem("viagem-destino", nomeD);
   const ilha = nomeD === "Ilhabela";
   $("#titulo").textContent = ilha ? "Vitória → São Paulo → Ilhabela" : `Vitória → ${nomeD}`;
@@ -393,7 +402,7 @@ function setDestino(n) {
   $("#planoSP").hidden = !ilha; $("#outroDestino").hidden = ilha;
   $("#lkHoteisSub").textContent = `Hotéis, pousadas e casas em ${cidade}, com o total da estadia`;
   const { ida, volta } = DATAS[d];
-  $("#lkVoos").href = `busca.html?${new URLSearchParams({ para: cod, ida, volta })}`;
+  $("#lkVoos").href = `busca.html?${new URLSearchParams({ para: nomeD, ida, volta })}`;
   $("#lkHoteis").href = `hoteis.html?${new URLSearchParams({ cidade, entrada: ida, saida: volta })}`;
   const info = PASSEIOS && PASSEIOS[nomeD];
   $("#passeios").hidden = !info;
