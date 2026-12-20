@@ -90,16 +90,8 @@
   </div>
 
   <form class="card" id="form">
-    <div class="f full"><label for="de">SAINDO DE</label><select id="de">
-        <option value="VIX">Vitória</option><option value="SAO">São Paulo (todos os aeroportos)</option>
-        <option value="GRU">São Paulo · Guarulhos</option><option value="CGH">São Paulo · Congonhas</option><option value="VCP">Campinas · Viracopos</option>
-        <option value="SJK">São José dos Campos</option><option value="RIO">Rio de Janeiro (todos)</option>
-        <option value="BSB">Brasília</option><option value="CNF">Belo Horizonte · Confins</option><option value="SSA">Salvador</option></select></div>
-    <div class="f full"><label for="para">INDO PARA</label><select id="para">
-        <option value="VIX">Vitória</option><option value="SAO" selected>São Paulo (todos os aeroportos)</option>
-        <option value="GRU">São Paulo · Guarulhos</option><option value="CGH">São Paulo · Congonhas</option><option value="VCP">Campinas · Viracopos</option>
-        <option value="SJK">São José dos Campos</option><option value="RIO">Rio de Janeiro (todos)</option>
-        <option value="BSB">Brasília</option><option value="CNF">Belo Horizonte · Confins</option><option value="SSA">Salvador</option></select></div>
+    <div class="f full"><label for="de">SAINDO DE</label><select id="de"></select></div>
+    <div class="f full"><label for="para">INDO PARA</label><select id="para"></select></div>
     <div class="f"><label for="ida">IDA</label><input id="ida" type="date" value="2027-04-19" required /></div>
     <div class="f"><label for="volta">VOLTA</label><input id="volta" type="date" value="2027-04-27" /></div>
     <div class="f full"><label for="adultos">PESSOAS</label>
@@ -144,6 +136,15 @@ const dataBR = s => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : "";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const NOMES = { VIX: "Vitória", GRU: "Guarulhos", CGH: "Congonhas", VCP: "Campinas", SJK: "S. J. dos Campos", GIG: "Galeão (Rio)", SDU: "Santos Dumont (Rio)",
   BSB: "Brasília", CNF: "Confins (BH)", SSA: "Salvador", REC: "Recife", FOR: "Fortaleza", CWB: "Curitiba", POA: "Porto Alegre", FLN: "Florianópolis" };
+// [código, nome na lista]; "SAO"/"RIO" buscam todos os aeroportos da cidade
+const CIDADES = [["VIX","Vitória"],["SAO","São Paulo (todos os aeroportos)"],["GRU","São Paulo · Guarulhos"],["CGH","São Paulo · Congonhas"],["VCP","Campinas · Viracopos"],
+  ["GRU","Ilhabela (voo até Guarulhos)"],["RIO","Rio de Janeiro (todos)"],["BSB","Brasília"],["CNF","Belo Horizonte · Confins"],["SSA","Salvador"],["REC","Recife"],
+  ["FOR","Fortaleza"],["NAT","Natal"],["MCZ","Maceió"],["JPA","João Pessoa"],["AJU","Aracaju"],["BPS","Porto Seguro"],["IOS","Ilhéus"],["FEN","Fernando de Noronha"],
+  ["SLZ","São Luís"],["THE","Teresina"],["BEL","Belém"],["MAO","Manaus"],["IGU","Foz do Iguaçu"],["CWB","Curitiba"],["FLN","Florianópolis"],["NVT","Navegantes (Balneário Camboriú)"],
+  ["POA","Porto Alegre"],["CGR","Campo Grande"],["CGB","Cuiabá"],["GYN","Goiânia"],["BYO","Bonito"],["SJK","São José dos Campos"],["UDI","Uberlândia"],["RAO","Ribeirão Preto"]];
+for (const [c, n] of CIDADES) if (!NOMES[c] && !/todos/.test(n)) NOMES[c] = n.split(" (")[0];
+for (const [id, padrao] of [["de", "Vitória"], ["para", "São Paulo (todos os aeroportos)"]])
+  $("#" + id).innerHTML = CIDADES.map(([c, n]) => `<option value="${c}" ${n === padrao ? "selected" : ""}>${n}</option>`).join("");
 const nome = c => NOMES[c] || c;
 const TRAD = [[/^Below average legroom/i, "pouco espaço p/ pernas"], [/^Average legroom/i, "espaço p/ pernas normal"], [/^Above average legroom/i, "bom espaço p/ pernas"],
   [/^Wi-Fi for a fee/i, "Wi-Fi pago"], [/^Free Wi-Fi/i, "Wi-Fi grátis"], [/USB/i, "USB na poltrona"], [/^Stream media/i, "filmes no celular"], [/power/i, "tomada"]];
