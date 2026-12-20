@@ -29,10 +29,11 @@ function gastar() {
   return true;
 }
 
+const data = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "") && !isNaN(Date.parse(v)) && v >= hoje() ? v : null;
+
 export function validar(q) {
   const aero = v => { v = String(v || "").toUpperCase().replace(/\s/g, "");
     v = CIDADES[v] || v; return /^[A-Z]{3}(,[A-Z]{3}){0,3}$/.test(v) ? v : null; };
-  const data = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "") && !isNaN(Date.parse(v)) && v >= hoje() ? v : null;
   const de = aero(q.get("de")), para = aero(q.get("para")), ida = data(q.get("ida"));
   const volta = q.get("volta") ? data(q.get("volta")) : "";
   const adultos = +q.get("adultos") || 1;
@@ -40,9 +41,38 @@ export function validar(q) {
   if (!ida) return { erro: "Data de ida inválida." };
   if (volta === null || (volta && volta < ida)) return { erro: "Data de volta inválida." };
   if (adultos < 1 || adultos > 6) return { erro: "Escolha de 1 a 6 adultos." };
-  const token = q.get("token") || "";
-  if (token.length > 2000) return { erro: "Busca inválida." };
-  return { de, para, ida, volta, adultos, token };
+  return { de, para, ida, volta, adultos };
+}
+
+export function validarHotel(q) {
+  const cidade = String(q.get("cidade") || "").trim();
+  const entrada = data(q.get("entrada")), saida = data(q.get("saida"));
+  const adultos = +q.get("adultos") || 1;
+  if (!/^[\p{L}\s.,'-]{2,60}$/u.test(cidade)) return { erro: "Cidade inválida." };
+  if (!entrada || !saida || saida <= entrada) return { erro: "Datas de entrada e saída inválidas." };
+  if (adultos < 1 || adultos > 6) return { erro: "Escolha de 1 a 6 adultos." };
+  return { cidade, entrada, saida, adultos, casa: q.get("tipo") === "casa" };
+}
+
+// chama a SerpApi com cache em disco e limite diário; devolve o JSON cru ou { erro }
+async function serp(obj) {
+  const params = new URLSearchParams({ ...obj, currency: "BRL", hl: "pt-br", gl: "br", api_key: KEY });
+  const id = crypto.createHash("sha1").update(params.toString()).digest("hex");
+  const arq = path.join(CACHE, id + ".json");
+  try {
+    const st = fs.statSync(arq);
+    if (Date.now() - st.mtimeMs < HORAS_CACHE * 3600e3) return { ...JSON.parse(fs.readFileSync(arq, "utf8")), cache: true };
+  } catch {}
+  if (!gastar()) return { erro: "Limite de buscas de hoje atingido. Tente amanhã.", status: 429 };
+  const r = await fetch("https://serpapi.com/search.json?" + params, { signal: AbortSignal.timeout(60000) });
+  const d = await r.json().catch(() => ({ error: "resposta inválida" }));
+  if (d.error) {
+    if (/hasn't returned any results/i.test(d.error)) return { vazio: true }; // sem resultados não é falha
+    console.error("serpapi:", d.error);
+    return { erro: "O serviço de busca não respondeu. Tente de novo em instantes.", status: 502 };
+  }
+  fs.writeFileSync(arq, JSON.stringify(d));
+  return { ...d, cache: false };
 }
 
 const hora = s => (s || "").slice(11, 16);
@@ -60,38 +90,39 @@ function resumir(o) {
     escalas: (o.layovers || []).map(l => ({ aero: l.id, cidade: l.name, min: l.duration })),
     aviao: ini.airplane || "",
     extras: (ini.extensions || []).slice(0, 3),
-    token: o.departure_token || "",
   };
 }
 
-async function buscar(p) {
-  const params = new URLSearchParams({ engine: "google_flights", departure_id: p.de, arrival_id: p.para,
-    outbound_date: p.ida, type: p.volta ? "1" : "2", adults: String(p.adultos),
-    currency: "BRL", hl: "pt-br", gl: "br", api_key: KEY });
-  if (p.volta) params.set("return_date", p.volta);
-  if (p.token) params.set("departure_token", p.token);
-
-  const id = crypto.createHash("sha1").update(params.toString()).digest("hex");
-  const arq = path.join(CACHE, id + ".json");
-  try {
-    const st = fs.statSync(arq);
-    if (Date.now() - st.mtimeMs < HORAS_CACHE * 3600e3) return { ...JSON.parse(fs.readFileSync(arq, "utf8")), cache: true };
-  } catch {}
-
-  if (!gastar()) return { erro: "Limite de buscas de hoje atingido. Tente amanhã.", status: 429 };
-  const r = await fetch("https://serpapi.com/search.json?" + params, { signal: AbortSignal.timeout(60000) });
-  const d = await r.json().catch(() => ({}));
-  if (d.error) {
-    // "sem resultados" não é erro do servidor
-    if (/hasn't returned any results/i.test(d.error)) return { voos: [], buscado_em: new Date().toISOString() };
-    console.error("serpapi:", d.error);
-    return { erro: "O serviço de busca não respondeu. Tente de novo em instantes.", status: 502 };
-  }
-  const voos = [...(d.best_flights || []).map(o => ({ ...resumir(o), destaque: true })), ...(d.other_flights || []).map(resumir)]
+async function buscarVoos(p) {
+  const q = { engine: "google_flights", departure_id: p.de, arrival_id: p.para, outbound_date: p.ida,
+    type: p.volta ? "1" : "2", adults: String(p.adultos) };
+  if (p.volta) q.return_date = p.volta;
+  const d = await serp(q);
+  if (d.erro) return d;
+  const voos = [...(d.best_flights || []), ...(d.other_flights || [])].map(resumir)
     .filter(v => v.preco != null).sort((a, b) => a.preco - b.preco);
-  const out = { voos, insight: d.price_insights || null, google: d.search_metadata?.google_flights_url || "", buscado_em: new Date().toISOString() };
-  fs.writeFileSync(arq, JSON.stringify(out));
-  return { ...out, cache: false };
+  return { voos, insight: d.price_insights || null, google: d.search_metadata?.google_flights_url || "", cache: d.cache };
+}
+
+export function resumirHotel(h) {
+  return {
+    nome: h.name, tipo: h.type === "hotel" ? "hotel" : "casa",
+    nota: h.overall_rating ?? null, avaliacoes: h.reviews ?? null, estrelas: h.extracted_hotel_class ?? null,
+    diaria: h.rate_per_night?.extracted_lowest ?? null, total: h.total_rate?.extracted_lowest ?? null,
+    foto: h.images?.[0]?.thumbnail || "", link: h.link || "",
+    sites: (h.prices || []).map(x => ({ site: x.source, diaria: x.rate_per_night?.extracted_lowest ?? null, cancela: !!x.free_cancellation })).slice(0, 4),
+    comodidades: (h.amenities || []).slice(0, 6),
+    mapa: h.gps_coordinates ? `https://www.google.com/maps?q=${h.gps_coordinates.latitude},${h.gps_coordinates.longitude}` : "",
+  };
+}
+
+async function buscarHoteis(p) {
+  const q = { engine: "google_hotels", q: p.cidade, check_in_date: p.entrada, check_out_date: p.saida, adults: String(p.adultos), sort_by: "3" };
+  if (p.casa) q.vacation_rentals = "true";
+  const d = await serp(q);
+  if (d.erro) return d;
+  const hoteis = (d.properties || []).map(resumirHotel).filter(h => h.total != null);
+  return { hoteis, google: d.search_metadata?.google_hotels_url || "", cache: d.cache };
 }
 
 const server = http.createServer(async (req, res) => {
@@ -103,17 +134,18 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   if (req.method === "OPTIONS") return responder(204, {});
   if (url.pathname === "/saude") return responder(200, { ok: true });
-  if (req.method !== "GET" || url.pathname !== "/voos") return responder(404, { erro: "não encontrado" });
+  const rota = { "/voos": [validar, buscarVoos], "/hoteis": [validarHotel, buscarHoteis] }[url.pathname];
+  if (req.method !== "GET" || !rota) return responder(404, { erro: "não encontrado" });
   if (origem && !ORIGENS.includes(origem)) return responder(403, { erro: "origem não permitida" });
 
-  const p = validar(url.searchParams);
+  const p = rota[0](url.searchParams);
   if (p.erro) return responder(400, p);
   try {
-    const out = await buscar(p);
+    const out = await rota[1](p);
     responder(out.status || (out.erro ? 400 : 200), out);
   } catch (e) {
     console.error(e);
-    responder(502, { erro: "Falha ao buscar os voos. Tente de novo." });
+    responder(502, { erro: "Falha na busca. Tente de novo." });
   }
 });
 

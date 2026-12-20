@@ -15,3 +15,14 @@ assert.ok(q({ de: "VIX", para: "GRU", ida: "2027-04-19", volta: "2027-04-10" }).
 assert.ok(q({ de: "VIX&x=1", para: "GRU", ida: "2027-04-19" }).erro);              // injeção
 assert.ok(q({ de: "VIX", para: "GRU", ida: "2027-04-19", adultos: "9" }).erro);
 console.log("ok: validação");
+
+const { validarHotel, resumirHotel } = await import("./server.mjs");
+const h = o => validarHotel(new URLSearchParams(o));
+assert.equal(h({ cidade: "Ilhabela", entrada: "2027-04-20", saida: "2027-04-28", adultos: "2" }).cidade, "Ilhabela");
+assert.equal(h({ cidade: "São Sebastião", entrada: "2027-04-20", saida: "2027-04-28", tipo: "casa" }).casa, true);
+assert.ok(h({ cidade: "Ilhabela", entrada: "2027-04-28", saida: "2027-04-20" }).erro);   // saída antes
+assert.ok(h({ cidade: "<script>", entrada: "2027-04-20", saida: "2027-04-28" }).erro);
+const r = resumirHotel({ name: "X", type: "vacation rental", total_rate: { extracted_lowest: 1224 }, rate_per_night: { extracted_lowest: 153 },
+  prices: [{ source: "Booking.com", rate_per_night: { extracted_lowest: 153 }, free_cancellation: true }] });
+assert.deepEqual([r.tipo, r.total, r.sites[0].site, r.sites[0].cancela], ["casa", 1224, "Booking.com", true]);
+console.log("ok: hotéis");

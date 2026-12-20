@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f0f3ea" />
+<title>Buscar hospedagem · entre nós</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root { --ink:#2a211d; --text:#4b403a; --muted:#84776f; --line:#e9e5dc; --line-strong:#ddd7cc;
+          --canvas:#f0f3ea; --accent:#5f6b2a; --accent-soft:#f2f4e3; --accent-line:#d6dcb3;
+          --sage-dark:#335838; --sage-soft:#e8f0e2; --sage-line:#d2e1c9; --warn:#8a5a1c; --warn-soft:#fbf1e1; --warn-line:#efd9b4; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 15px/1.5 Outfit, system-ui, sans-serif; color: var(--text); background: var(--canvas); }
+  .wrap { max-width: 520px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 16px 48px; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--accent); text-decoration: none; }
+  .brand svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+  .brand svg path { fill: currentColor; stroke: none; }
+  .brand span { font-size: 21px; font-weight: 500; letter-spacing: -1px; color: var(--ink); }
+  .pill { padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); border: 1px solid var(--accent-line); color: var(--accent); font-size: 12.5px; font-weight: 500; text-decoration: none; }
+  .heading { margin: 24px 0 16px; }
+  .eyebrow { margin: 0; color: var(--accent); font-size: 11px; font-weight: 500; letter-spacing: 1.4px; }
+  h1 { margin: 6px 0 6px; color: var(--ink); font-size: 30px; font-weight: 500; letter-spacing: -.6px; line-height: 1.12; }
+  .heading p { margin: 0; color: var(--muted); }
+  h2 { margin: 26px 0 8px; color: var(--ink); font-size: 19px; font-weight: 500; }
+
+  form.card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .f.full { grid-column: 1 / -1; }
+  .f label { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .4px; }
+  .f input, .f select { font: 500 16px Outfit, sans-serif; color: var(--ink); padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: #faf9f6; width: 100%; min-width: 0; -webkit-appearance: none; appearance: none; }
+  .f input:focus, .f select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .troca { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font: 500 13px Outfit, sans-serif; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent); cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.go { grid-column: 1 / -1; font: 500 17px Outfit, sans-serif; padding: 14px; border: 0; border-radius: 14px; background: var(--ink); color: #fff; cursor: pointer; }
+  button.go:disabled { opacity: .6; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .msg { margin-top: 12px; padding: 12px 14px; border-radius: 14px; font-size: 14px; background: var(--sage-soft); border: 1px solid var(--sage-line); color: var(--sage-dark); }
+  .msg.warn { background: var(--warn-soft); border-color: var(--warn-line); color: var(--warn); }
+  .filtros { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 2px; }
+
+  .voo { width: 100%; text-align: left; font: inherit; color: inherit; display: block; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-top: 10px; cursor: pointer; }
+  .voo.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+  .voo .l1 { display: flex; align-items: center; gap: 8px; }
+  .voo img { width: 22px; height: 22px; border-radius: 5px; }
+  .voo .cia { color: var(--ink); font-weight: 500; font-size: 14px; flex: 1; }
+  .voo .preco { color: var(--ink); font-size: 19px; font-weight: 500; text-align: right; line-height: 1.1; }
+  .voo .preco small b { font-weight: 600; color: var(--accent); }
+  .voo .preco small { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; }
+  .hora { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; color: var(--ink); }
+  .hora b { font-size: 20px; font-weight: 500; }
+  .hora span { color: var(--muted); font-size: 12.5px; }
+  .hora i { flex: 1; border-top: 1px dashed var(--line-strong); align-self: center; margin: 0 4px; position: relative; }
+  .hora i em { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); background: inherit; font-style: normal; font-size: 11px; color: var(--muted); padding: 0 4px; white-space: nowrap; }
+  .det { margin-top: 4px; color: var(--muted); font-size: 12.5px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; background: var(--sage-soft); color: var(--sage-dark); border: 1px solid var(--sage-line); margin-left: 4px; }
+  .tag.esc { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-line); }
+
+  .resumo { background: var(--ink); color: #efe9e2; border-radius: 18px; padding: 16px; margin-top: 14px; }
+  .resumo .linha { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 3px 0; }
+  .resumo .tot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding-top: 8px; border-top: 1px solid #45392f; }
+  .resumo .tot b { font-size: 26px; font-weight: 500; color: #fff; }
+  .resumo a + a { margin-top: 8px; }
+  .resumo a { display: block; text-align: center; margin-top: 10px; padding: 12px; border-radius: 12px; background: #fff; color: var(--ink); font-weight: 500; text-decoration: none; }
+  .bus a { display: flex; justify-content: space-between; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 8px; color: var(--ink); text-decoration: none; font-weight: 500; }
+  .bus a small { color: var(--muted); font-weight: 400; }
+  .foot { margin-top: 34px; text-align: center; color: #b3a9a2; font-size: 11px; letter-spacing: .9px; }
+  .carregando { margin-top: 14px; text-align: center; color: var(--muted); }
+  .carregando::before { content: ""; display: block; width: 26px; height: 26px; margin: 0 auto 8px; border-radius: 50%; border: 3px solid var(--accent-line); border-top-color: var(--accent); animation: gira .8s linear infinite; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .carregando::before { animation: none; } }
+  [hidden] { display: none !important; }
+  .hot { background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; margin-top: 12px; }
+  .hot img { display: block; width: 100%; height: 170px; object-fit: cover; background: var(--line); }
+  .hot .in { padding: 12px 14px 14px; }
+  .hot h3 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 500; line-height: 1.25; }
+  .hot .sub { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+  .hot .val { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .hot .val .tot { color: var(--ink); font-size: 24px; font-weight: 500; line-height: 1.05; text-align: right; }
+  .hot .val small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+  .hot .val .di { color: var(--ink); font-size: 15px; font-weight: 500; }
+  .sites { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; }
+  .sites li { display: flex; justify-content: space-between; padding: 3px 0; }
+  .sites em { font-style: normal; color: var(--sage-dark); font-size: 12px; }
+  .acoes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .acoes a { padding: 8px 13px; border-radius: 999px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 500; text-decoration: none; }
+  .acoes a.forte { background: var(--ink); color: #fff; border-color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="18" r="7.5"/><circle cx="20" cy="18" r="7.5"/><path d="m16 4 2.4 3.2L16 10.4l-2.4-3.2z"/></svg><span>entre nós</span></a>
+    <a class="pill" href="busca.html">Voos →</a>
+  </div>
+
+  <div class="heading">
+    <p class="eyebrow">BUSCA AO VIVO</p>
+    <h1>Buscar hospedagem</h1>
+    <p>Hotéis, pousadas e casas com o preço de agora no Booking.com e em outros sites, puxados do Google Hotels.</p>
+  </div>
+
+  <form class="card" id="form">
+    <div class="f full"><label for="cidade">ONDE</label><input id="cidade" value="Ilhabela" autocomplete="off" required maxlength="60" /></div>
+    <div class="f"><label for="entrada">ENTRADA</label><input id="entrada" type="date" value="2027-04-19" required /></div>
+    <div class="f"><label for="saida">SAÍDA</label><input id="saida" type="date" value="2027-04-27" required /></div>
+    <div class="f full"><label for="adultos">PESSOAS</label>
+      <select id="adultos"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+    <div class="troca" id="datas" aria-label="Datas rápidas">
+      <button type="button" class="chip" data-e="2027-04-19" data-s="2027-04-27" aria-pressed="true">19 → 27 abr</button>
+      <button type="button" class="chip" data-e="2027-04-20" data-s="2027-04-28" aria-pressed="false">20 → 28 abr</button>
+    </div>
+    <div class="troca" id="tipo" aria-label="Tipo de hospedagem">
+      <button type="button" class="chip" data-t="hotel" aria-pressed="true">Hotéis e pousadas</button>
+      <button type="button" class="chip" data-t="casa" aria-pressed="false">Casas e chalés</button>
+    </div>
+    <button class="go" id="go">Buscar hospedagem</button>
+  </form>
+
+  <div id="status" aria-live="polite"></div>
+  <div id="lista"></div>
+
+  <h2>Airbnb e Booking</h2>
+  <p style="margin:0;color:var(--muted);font-size:13.5px">O Airbnb não libera os preços para busca automática. Estes botões abrem a busca já com a cidade, as datas e as pessoas.</p>
+  <div class="bus">
+    <a id="lkAirbnb" href="#" target="_blank" rel="noopener">Airbnb <small>abrir a busca →</small></a>
+    <a id="lkBooking" href="#" target="_blank" rel="noopener">Booking.com <small>abrir a busca →</small></a>
+  </div>
+
+  <div class="foot">ENTRE NÓS · BUSCA DE HOSPEDAGEM</div>
+</div>
+
+<script>
+const API = "https://viagem.147-15-80-52.sslip.io/hoteis";
+const $ = s => document.querySelector(s);
+const brl = n => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const noites = () => Math.round((Date.parse($("#saida").value) - Date.parse($("#entrada").value)) / 864e5);
+let tipo = "hotel";
+
+function links() {
+  const c = encodeURIComponent($("#cidade").value.trim()), e = $("#entrada").value, s = $("#saida").value, a = $("#adultos").value;
+  $("#lkAirbnb").href = `https://www.airbnb.com.br/s/${c}/homes?checkin=${e}&checkout=${s}&adults=${a}`;
+  $("#lkBooking").href = `https://www.booking.com/searchresults.pt-br.html?ss=${c}&checkin=${e}&checkout=${s}&group_adults=${a}&no_rooms=1&selected_currency=BRL`;
+}
+
+function card(h, n, pes) {
+  const nota = h.nota ? `★ ${String(h.nota).replace(".", ",")}${h.avaliacoes ? ` (${h.avaliacoes} avaliações)` : ""}` : "sem nota ainda";
+  const sites = h.sites.length ? `<ul class="sites">${h.sites.map(x => `<li><span>${esc(x.site)}${x.cancela ? ` <em>· cancela grátis</em>` : ""}</span><span>${x.diaria != null ? brl(x.diaria) + " / noite" : ""}</span></li>`).join("")}</ul>` : "";
+  return `<article class="hot">
+    ${h.foto ? `<img src="${esc(h.foto)}" alt="Foto de ${esc(h.nome)}" loading="lazy">` : ""}
+    <div class="in">
+      <h3>${esc(h.nome)}</h3>
+      <p class="sub">${h.tipo === "hotel" ? (h.estrelas ? `Hotel ${h.estrelas} estrelas` : "Hotel / pousada") : "Casa / chalé"} · ${nota}</p>
+      ${h.comodidades.length ? `<p class="sub">${h.comodidades.map(esc).join(" · ")}</p>` : ""}
+      <div class="val">
+        <span class="di">${h.diaria != null ? brl(h.diaria) : ""}<small>a diária</small></span>
+        <span class="tot">${brl(h.total)}<small><b>TOTAL ${n} noite${n > 1 ? "s" : ""}</b> · ${pes}</small></span>
+      </div>
+      ${sites}
+      <div class="acoes">${h.link ? `<a class="forte" href="${esc(h.link)}" target="_blank" rel="noopener">Ver e reservar</a>` : ""}${h.mapa ? `<a href="${esc(h.mapa)}" target="_blank" rel="noopener">Ver no mapa</a>` : ""}</div>
+    </div>
+  </article>`;
+}
+
+$("#form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const n = noites();
+  if (!(n > 0)) { $("#status").innerHTML = `<div class="msg warn">A saída precisa ser depois da entrada.</div>`; return; }
+  links();
+  const a = +$("#adultos").value, pes = `${a} pessoa${a > 1 ? "s" : ""}`;
+  $("#lista").innerHTML = ""; $("#go").disabled = true;
+  $("#status").innerHTML = `<div class="carregando">Procurando hospedagem…</div>`;
+  try {
+    const q = new URLSearchParams({ cidade: $("#cidade").value.trim(), entrada: $("#entrada").value, saida: $("#saida").value, adultos: a, tipo });
+    const r = await fetch(API + "?" + q);
+    const d = await r.json().catch(() => ({ erro: "Resposta inválida do servidor." }));
+    if (!r.ok || d.erro) throw new Error(d.erro || "Falha na busca.");
+    $("#status").innerHTML = `<div class="msg">${d.hoteis.length} opções, da mais barata para a mais cara. O <b>TOTAL</b> já é a estadia inteira (${n} noites) para ${pes}. Na hora de reservar pode aparecer taxa de limpeza ou de serviço.</div>`;
+    $("#lista").innerHTML = d.hoteis.map(h => card(h, n, pes)).join("") || `<div class="msg">Nada encontrado para essas datas.</div>`;
+  } catch (err) { $("#status").innerHTML = `<div class="msg warn">${esc(err.message)}</div>`; }
+  $("#go").disabled = false;
+});
+
+$("#datas").addEventListener("click", e => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  $("#entrada").value = c.dataset.e; $("#saida").value = c.dataset.s;
+  document.querySelectorAll("#datas .chip").forEach(x => x.setAttribute("aria-pressed", x === c)); links();
+});
+$("#tipo").addEventListener("click", e => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  tipo = c.dataset.t; document.querySelectorAll("#tipo .chip").forEach(x => x.setAttribute("aria-pressed", x === c));
+});
+$("#form").addEventListener("input", links);
+links();
+</script>
+</body>
+</html>
