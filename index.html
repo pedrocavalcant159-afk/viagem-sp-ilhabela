@@ -59,6 +59,20 @@
   .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
   .links a { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--accent-line); color: var(--accent); background: var(--accent-soft); font-size: 13px; font-weight: 500; text-decoration: none; }
 
+  .cot { margin: 0 0 12px; padding: 12px; border-radius: 12px; background: var(--sage-soft); border: 1px solid var(--sage-line); }
+  .cot .ok { color: var(--sage-dark); font-size: 12.5px; font-weight: 600; }
+  .cottot { color: var(--ink); font-size: 18px; font-weight: 500; }
+  .cotsub { margin: 2px 0 8px; color: var(--sage-dark); font-size: 12.5px; }
+  .voo { background: #fff; border: 1px solid var(--sage-line); border-radius: 10px; padding: 8px 10px; margin-top: 6px; }
+  .voo .lbl { color: var(--muted); font-size: 11px; font-weight: 500; letter-spacing: .8px; }
+  .hora { display: flex; align-items: baseline; gap: 6px; color: var(--ink); }
+  .hora b { font-size: 18px; font-weight: 500; }
+  .hora span { color: var(--muted); font-size: 12.5px; }
+  .hora i { flex: 1; border-top: 1px dashed var(--line-strong); align-self: center; margin: 0 4px; }
+  .voo small { color: var(--muted); font-size: 12px; }
+  .dica { margin: 8px 0 0; color: var(--sage-dark); font-size: 13px; }
+  .semcot { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: #faf9f6; border: 1px dashed var(--line-strong); color: var(--muted); font-size: 13px; }
+  .sum em { font-style: normal; color: #b9aea5; font-size: 12px; }
   .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 14px; font-size: 14px; cursor: pointer; }
   .check input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); flex: none; }
 
@@ -119,7 +133,7 @@
 
   <!-- AVIÃO -->
   <section id="aviao">
-    <p class="sub" style="margin-top:14px">Preço por pessoa, ida e volta, voo direto. É uma referência: toque em "ver preço real", confira e digite o valor que achar. O total se refaz sozinho.</p>
+    <p class="sub" style="margin-top:14px">Preço por pessoa, ida e volta, voo direto. Onde aparece <b>cotação real</b>, o valor veio dos apps das companhias (20/12). Nas outras é referência: toque em "ver preço real", confira e digite o valor. O total se refaz sozinho.</p>
     <div id="cias"></div>
     <label class="check"><input type="checkbox" id="mala" /> <span><b>Despachar 1 mala de 23 kg</b> (uma para o casal, na ida e na volta). A mala de mão já está inclusa nas três.</span></label>
   </section>
@@ -162,7 +176,7 @@
   <div class="card"><table id="compara"></table></div>
 
   <div class="note warn">
-    <b>Antes de comprar:</b> os preços são referências de dezembro de 2026 e mudam todo dia. O feriado de Tiradentes (21/04, quarta) cai no meio da viagem, então compre cedo. Não entram aqui hospedagem, comida e passeios.
+    <b>Antes de comprar:</b> as cotações reais são de 20/12/2026 e os outros valores são referências. Tudo muda todo dia. O feriado de Tiradentes (21/04, quarta) cai no meio da viagem, então compre cedo. Não entram aqui hospedagem, comida e passeios.
   </div>
 
   <p class="fontes">Fontes: <a href="https://www.decolar.com/passagens-aereas/vix/sao/passagens-aereas-para-sao+paulo-saindo-de-vitoria">Decolar</a>, <a href="https://www.viajanet.com.br/passagens-aereas/vix/sao/passagens-aereas-para-sao+paulo-saindo-de-vitoria">Viajanet</a>, <a href="https://www.momondo.com.br/passagem/vitoria/sao-paulo">Momondo</a>, <a href="https://voezen.com/blog/bagagem-despachada-quanto-custa/">Voezen (malas)</a>, <a href="https://beze.travel/blog/bagagem-de-mao-regras-de-cada-companhia-aerea-no-brasil-2026">Beze (mala de mão)</a>, <a href="https://deonibus.com/passagens-de-onibus/vitoria-es-todos-para-sao-paulo-sp-todos">deonibus</a>, <a href="https://www.buson.com.br/passagem-de-onibus/vitoria-es/sao-paulo-todas-sp">Buson</a>, <a href="https://www.buser.com.br/onibus/vitoria-es/sao-paulo-sp">Buser</a>, <a href="https://guia.melhoresdestinos.com.br/como-chegar-a-ilhabela-229-2987-p.html">Melhores Destinos</a>.</p>
@@ -177,19 +191,33 @@ const DATAS = [
 ];
 
 // preço = referência por pessoa, ida e volta (avião) ou só ida (ônibus)
+// cot[data] = cotação real tirada dos apps em 20/12/2026 (total do casal, com taxas)
 const CIAS = [
-  { id: "gol", nome: "Gol", tag: "mais barata", cheap: true, preco: 673, mala: 130,
-    meta: "Voo direto para Congonhas e Guarulhos · ~1h30",
-    sim: ["Costuma ter o menor preço nessa rota", "Mala de mão de 12 kg inclusa", "Despachar mala a partir de ~R$ 130 por trecho", "Junta pontos no Smiles"],
-    nao: ["Lanche a bordo é pago"] },
+  { id: "gol", nome: "Gol", tag: "chega mais cedo em GRU", preco: 673, mala: 130,
+    meta: "Voo direto para Guarulhos e Congonhas · ~1h30",
+    sim: ["O voo G3 1385 chega em Guarulhos 12h35: dá para pegar o ônibus e dormir em Ilhabela no mesmo dia", "Mala de mão de 12 kg inclusa na tarifa Light", "Despachar mala a partir de ~R$ 130 por trecho", "Junta pontos no Smiles"],
+    nao: ["Tarifa Light não inclui mala despachada", "Lanche a bordo é pago"],
+    cot: { 0: { total: 993.28, tarifa: "Light", app: "app da Gol",
+      ida:   ["19/04", "seg", "11:00", "VIX", "12:35", "GRU", "G3 1385", "1h35"],
+      volta: ["27/04", "ter", "16:25", "GRU", "17:55", "VIX", "G3 1386", "1h30"],
+      dica: "Na volta o voo sai 16h25 de Guarulhos: saiam de Ilhabela até umas 10h." } } },
   { id: "latam", nome: "LATAM", tag: "melhor p/ Ilhabela", preco: 735, mala: 140,
     meta: "Voo direto para Guarulhos e Congonhas · ~1h25",
-    sim: ["Mais voos diretos para Guarulhos, onde sai o ônibus para Ilhabela", "Mala de mão de 12 kg inclusa", "Despachar mala a partir de ~R$ 140 por trecho", "Junta pontos no LATAM Pass"],
-    nao: ["Lanche a bordo é pago"] },
-  { id: "azul", nome: "Azul", tag: "preço a confirmar", preco: 800, mala: 175, estimado: true,
+    sim: ["Chega e sai de Guarulhos, onde pega o ônibus para Ilhabela", "Mala de mão de 12 kg inclusa na tarifa Light", "Despachar mala a partir de ~R$ 140 por trecho", "Junta pontos no LATAM Pass"],
+    nao: ["Tarifa Light não inclui mala despachada", "Lanche a bordo é pago"],
+    cot: { 0: { total: 955.28, tarifa: "Light", app: "app da LATAM",
+      ida:   ["19/04", "seg", "12:25", "VIX", "14:05", "GRU", "voo direto", "1h40"],
+      volta: ["27/04", "ter", "17:25", "GRU", "18:50", "VIX", "voo direto", "1h25"],
+      dica: "Chega 14h05 em Guarulhos: ainda dá para pegar o ônibus da tarde para São Sebastião. A volta é a mais tarde das três." } } },
+  { id: "azul", nome: "Azul", tag: "Campinas", preco: 800, mala: 175,
     meta: "Voo direto para Viracopos (Campinas) · ~1h40",
     sim: ["Snacks e bebida grátis a bordo", "Mala de mão de 10 kg inclusa", "Junta pontos no TudoAzul"],
-    nao: ["Pousa em Campinas, o aeroporto mais longe de Ilhabela", "Mala despachada mais cara (~R$ 175 por trecho)", "Não achei preço de abril: R$ 800 é estimativa"] },
+    nao: ["Pousa em Campinas, o aeroporto mais longe de Ilhabela (~250 km)", "Ida às 5h45 da manhã", "Mala despachada mais cara (~R$ 175 por trecho)"],
+    cot: { 1: { total: 1880.74, tarifa: "Azul na ida, Mais Azul na volta", app: "app da Azul", malaVolta: true,
+      ida:   ["20/04", "ter", "05:45", "VIX", "07:25", "VCP", "AD 4921", "1h40"],
+      volta: ["28/04", "qua", "17:45", "VCP", "19:20", "VIX", "AD 2886", "1h35"],
+      partes: "Ida R$ 430,74 + volta R$ 509,63 por pessoa",
+      dica: "A volta está na tarifa Mais Azul, que já inclui 1 mala de 23 kg por pessoa. Trocando para a tarifa Azul, a volta deve ficar mais barata." } } },
 ];
 
 const ONIBUS = [
@@ -216,10 +244,34 @@ const ONIBUS = [
 ];
 
 const $ = s => document.querySelector(s);
-const brl = n => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
-const num = el => Math.max(0, parseFloat(String(el.value).replace(/\./g, "").replace(",", ".")) || 0);
-const salvo = JSON.parse(localStorage.getItem("viagem-precos") || "{}");
+const brl = n => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+// aceita "477,64", "1.200,50", "1.200" e "477.64"
+const lerNum = s => { s = String(s).trim();
+  s = s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, "") : s;
+  return Math.max(0, parseFloat(s) || 0); };
+const num = el => lerNum(el.value);
+const salvo = JSON.parse(localStorage.getItem("viagem-precos-v2") || "{}");
+const chave = id => `${id}-${d}`; // preço digitado vale só para a data escolhida
 let d = 0, modo = "aviao";
+const cot = o => o.cot && o.cot[d];
+const precoInicial = o => salvo[chave(o.id)] ?? (cot(o) ? +(cot(o).total / 2).toFixed(2) : o.preco);
+
+function trecho(nome, t) {
+  const [dia, sem, h1, a1, h2, a2, voo, dur] = t;
+  return `<div class="voo"><span class="lbl">${nome} · ${sem} ${dia}</span>
+    <div class="hora"><b>${h1}</b><span>${a1}</span><i></i><b>${h2}</b><span>${a2}</span></div>
+    <small>${voo} · direto · ${dur}</small></div>`;
+}
+function blocoCot(o) {
+  const c = cot(o);
+  if (!c) return `<p class="semcot">Sem cotação real para essa data. O valor abaixo é referência: confira e digite o preço que achar.</p>`;
+  return `<div class="cot">
+    <div class="row"><span class="ok">Cotação real · ${c.app}</span><span class="cottot">${brl(c.total)}</span></div>
+    <p class="cotsub">2 adultos · ida e volta · tarifa ${c.tarifa} · taxas inclusas${c.partes ? `<br>${c.partes}` : ""}</p>
+    ${trecho("IDA", c.ida)}${trecho("VOLTA", c.volta)}
+    ${c.dica ? `<p class="dica">${c.dica}</p>` : ""}
+  </div>`;
+}
 
 function links(o) {
   const { ida, volta } = DATAS[d];
@@ -229,11 +281,12 @@ function links(o) {
 }
 
 function card(o, onibus) {
-  const v = salvo[o.id] ?? o.preco;
+  const v = String(onibus ? (salvo[o.id] ?? o.preco) : precoInicial(o)).replace(".", ",");
   const lista = o.sim.map(t => `<li>${t}</li>`).join("") + o.nao.map(t => `<li class="minus">${t}</li>`).join("");
   return `<div class="card">
-    <div class="row"><h3>${o.nome}</h3><span class="tag ${o.cheap ? "cheap" : ""}">${o.tag}</span></div>
+    <div class="row"><h3>${o.nome}</h3><span class="tag ${o.cheap ? "cheap" : ""}" id="tag-${o.id}">${o.tag}</span></div>
     <p class="meta">${o.meta}</p>
+    ${onibus ? "" : blocoCot(o)}
     <ul class="perks">${lista}</ul>
     <div class="price">
       <label for="p-${o.id}">${onibus ? "Por pessoa, só ida" : "Por pessoa, ida e volta"}</label>
@@ -256,7 +309,8 @@ function render() {
 const custo = (o, onibus) => {
   const p = num($(`#p-${o.id}`));
   if (onibus) return p * 2 * 2;
-  return p * 2 + ($("#mala").checked ? o.mala * 2 : 0);
+  const trechosSemMala = cot(o)?.malaVolta ? 1 : 2;
+  return p * 2 + ($("#mala").checked ? o.mala * trechosSemMala : 0);
 };
 
 function calc() {
@@ -265,6 +319,10 @@ function calc() {
   CIAS.forEach(o => $(`#t-${o.id}`).innerHTML = `${brl(custo(o))}<small>para o casal${$("#mala").checked ? ", com mala" : ""}</small>`);
   ONIBUS.forEach(o => $(`#t-${o.id}`).innerHTML = `${brl(custo(o, true))}<small>ida e volta, casal</small>`);
 
+  const maisBarata = CIAS.reduce((a, b) => custo(b) < custo(a) ? b : a);
+  CIAS.forEach(o => { const t = $(`#tag-${o.id}`); const sim = o === maisBarata;
+    t.textContent = sim ? "mais barata nessa data" : o.tag; t.classList.toggle("cheap", sim); });
+
   const lista = modo === "aviao" ? CIAS : ONIBUS;
   const melhor = lista.reduce((a, b) => custo(b, modo === "onibus") < custo(a, modo === "onibus") ? b : a);
   const ida = custo(melhor, modo === "onibus");
@@ -272,13 +330,14 @@ function calc() {
   const f = s => s.slice(8) + "/" + s.slice(5, 7);
   $("#sumSub").textContent = `Opção mais barata de ${modo === "aviao" ? "avião" : "ônibus"}, de ${f(di)} a ${f(dv)}.`;
   $("#sum").innerHTML = `
-    <div class="line"><span>${modo === "aviao" ? "Avião" : "Ônibus"} ${melhor.nome}, Vitória ⇄ São Paulo</span><span>${brl(ida)}</span></div>
+    <div class="line"><span>${modo === "aviao" ? "Avião" : "Ônibus"} ${melhor.nome}, Vitória ⇄ São Paulo${modo === "aviao" ? (cot(melhor) ? " <em>(cotação real)</em>" : " <em>(referência)</em>") : ""}</span><span>${brl(ida)}</span></div>
+    ${modo === "aviao" && cot(melhor) ? `<div class="line" style="color:#b9aea5;font-size:13px"><span>Ida ${cot(melhor).ida[2]} ${cot(melhor).ida[3]} → ${cot(melhor).ida[4]} ${cot(melhor).ida[5]} · volta ${cot(melhor).volta[2]} → ${cot(melhor).volta[4]}</span><span></span></div>` : ""}
     <div class="line"><span>Ônibus São Paulo ⇄ São Sebastião</span><span>${brl(ilha)}</span></div>
     <div class="line"><span>Balsa a pé para Ilhabela</span><span>grátis</span></div>
     <div class="big"><small>Total dos dois</small><b>${brl(ida + ilha)}</b></div>
     <div style="text-align:right;color:#b9aea5;font-size:13px">${brl((ida + ilha) / 2)} por pessoa</div>`;
 
-  const linhas = [...CIAS.map(o => [`Avião ${o.nome}`, custo(o)]), ...ONIBUS.map(o => [`Ônibus ${o.nome} (${o.horas})`, custo(o, true)])]
+  const linhas = [...CIAS.map(o => [`Avião ${o.nome} ${cot(o) ? "(real)" : "(ref.)"}`, custo(o)]), ...ONIBUS.map(o => [`Ônibus ${o.nome} (${o.horas})`, custo(o, true)])]
     .map(([n, v]) => [n, v + ilha]).sort((a, b) => a[1] - b[1]);
   $("#compara").innerHTML = `<tr><td style="color:var(--muted);font-size:12.5px">Total do casal, já com Ilhabela</td><td></td></tr>` +
     linhas.map(([n, v]) => `<tr><td>${n}</td><td>${brl(v)}</td></tr>`).join("");
@@ -300,7 +359,11 @@ $("#modo").addEventListener("click", e => {
   calc();
 });
 document.addEventListener("input", e => {
-  if (e.target.matches(".money input")) { salvo[e.target.dataset.id || e.target.id] = num(e.target); localStorage.setItem("viagem-precos", JSON.stringify(salvo)); }
+  if (e.target.matches(".money input")) {
+    const id = e.target.dataset.id || e.target.id;
+    salvo[CIAS.some(o => o.id === id) ? chave(id) : id] = num(e.target);
+    localStorage.setItem("viagem-precos-v2", JSON.stringify(salvo));
+  }
   calc();
 });
 setData(0);
