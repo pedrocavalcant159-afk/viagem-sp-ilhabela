@@ -60,10 +60,11 @@
   .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; background: var(--sage-soft); color: var(--sage-dark); border: 1px solid var(--sage-line); margin-left: 4px; }
   .tag.esc { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-line); }
 
-  .resumo { background: var(--ink); color: #efe9e2; border-radius: 18px; padding: 16px; margin-top: 14px; position: sticky; bottom: max(10px, env(safe-area-inset-bottom)); box-shadow: 0 8px 24px rgba(42,33,29,.25); }
+  .resumo { background: var(--ink); color: #efe9e2; border-radius: 18px; padding: 16px; margin-top: 14px; }
   .resumo .linha { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 3px 0; }
   .resumo .tot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding-top: 8px; border-top: 1px solid #45392f; }
   .resumo .tot b { font-size: 26px; font-weight: 500; color: #fff; }
+  .resumo a + a { margin-top: 8px; }
   .resumo a { display: block; text-align: center; margin-top: 10px; padding: 12px; border-radius: 12px; background: #fff; color: var(--ink); font-weight: 500; text-decoration: none; }
   .bus a { display: flex; justify-content: space-between; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 8px; color: var(--ink); text-decoration: none; font-weight: 500; }
   .bus a small { color: var(--muted); font-weight: 400; }
@@ -113,21 +114,21 @@
 
   <div id="status" aria-live="polite"></div>
 
+  <div class="resumo" id="resumo" hidden></div>
+
   <section id="res" hidden>
     <h2 id="tituloLista">Voos de ida</h2>
     <div class="filtros" id="filtros"></div>
     <div id="lista"></div>
   </section>
 
-  <div class="resumo" id="resumo" hidden></div>
-
   <h2>Ônibus</h2>
-  <p style="margin:0;color:var(--muted);font-size:13.5px">As empresas de ônibus não liberam os preços para busca automática. Estes links abrem a busca de Vitória para São Paulo em cada site.</p>
+  <p style="margin:0;color:var(--muted);font-size:13.5px">As empresas de ônibus não liberam os preços para busca automática, então aqui não dá para mostrar o valor exato. Os links abrem a busca de Vitória para São Paulo em cada site (a ClickBus já abre na data da ida).</p>
   <div class="bus">
     <a href="https://www.buser.com.br/onibus/vitoria-es/sao-paulo-sp" target="_blank" rel="noopener">Buser <small>a partir de ~R$ 115 →</small></a>
     <a href="https://www.aguiabranca.com.br/" target="_blank" rel="noopener">Águia Branca <small>~14h de viagem →</small></a>
     <a href="https://www.clickbus.com.br/viacao/kaissara" target="_blank" rel="noopener">Kaissara <small>a partir de ~R$ 243 →</small></a>
-    <a href="https://www.clickbus.com.br/onibus/vitoria-es/sao-paulo-sp" target="_blank" rel="noopener">ClickBus (várias empresas) <small>→</small></a>
+    <a id="cb" href="https://www.clickbus.com.br/onibus/vitoria-es/sao-paulo-tiete-sp" target="_blank" rel="noopener">ClickBus (várias empresas) <small>→</small></a>
     <a href="https://www.buson.com.br/passagem-de-onibus/guarulhos-aeroporto-sp/ilhabela-sp" target="_blank" rel="noopener">Guarulhos → Ilhabela <small>~R$ 96 →</small></a>
   </div>
 
@@ -148,7 +149,9 @@ const TRAD = [[/^Below average legroom/i, "pouco espaço p/ pernas"], [/^Average
   [/^Wi-Fi for a fee/i, "Wi-Fi pago"], [/^Free Wi-Fi/i, "Wi-Fi grátis"], [/USB/i, "USB na poltrona"], [/^Stream media/i, "filmes no celular"], [/power/i, "tomada"]];
 const traduz = t => { for (const [r, s] of TRAD) if (r.test(t)) return s; return null; };
 
-let busca = null, ida = [], voltas = [], escolhaIda = null, escolhaVolta = null, filtro = "Todas", google = "";
+let busca = null, ida = [], voltas = [], escolhaIda = null, escolhaVolta = null, filtro = "Todas", gIda = "", gVolta = "";
+// ida e volta são buscadas separadas (só ida cada uma): assim cada trecho vem com o preço exato dele
+const brl2 = n => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
 
 async function chamar(params) {
   const r = await fetch(API + "?" + new URLSearchParams(params));
@@ -159,20 +162,20 @@ async function chamar(params) {
 function status(html, warn) { $("#status").innerHTML = html ? `<div class="${warn ? "msg warn" : "msg"}">${html}</div>` : ""; }
 function carregando(txt) { $("#status").innerHTML = `<div class="carregando">${txt}</div>`; }
 
-function cardVoo(v, i, sel, porPessoa) {
+function cardVoo(v, i, sel, n, trecho) {
   const extras = v.extras.map(traduz).filter(Boolean).join(" · ");
   const esc_ = v.escalas.length ? `<span class="tag esc">${v.escalas.length} escala${v.escalas.length > 1 ? "s" : ""}: ${v.escalas.map(e => esc(nome(e.aero))).join(", ")}</span>` : `<span class="tag">direto</span>`;
   const diaSeg = v.chega.dia && v.chega.dia !== v.sai.dia ? " (+1)" : "";
   return `<button type="button" class="voo ${sel ? "sel" : ""}" data-i="${i}" aria-pressed="${sel}">
     <div class="l1">${v.logo ? `<img src="${esc(v.logo)}" alt="" loading="lazy">` : ""}<span class="cia">${esc(v.cia)}</span>
-      <span class="preco">${brl(v.preco)}<small>${porPessoa}</small></span></div>
+      <span class="preco">${brl2(v.preco / n)}<small><b>por pessoa · só a ${trecho}</b>${n > 1 ? `<br>${n} pessoas: ${brl2(v.preco)}` : ""}</small></span></div>
     <div class="hora"><b>${esc(v.sai.hora)}</b><span>${esc(nome(v.sai.aero))}</span><i><em>${dur(v.duracao)}</em></i><b>${esc(v.chega.hora)}${diaSeg}</b><span>${esc(nome(v.chega.aero))}</span></div>
     <div class="det">${esc(v.voos)} ${esc_}${extras ? ` · ${extras}` : ""}</div>
   </button>`;
 }
 
 function desenhar() {
-  const naVolta = !!escolhaIda && busca.volta;
+  const naVolta = !!escolhaIda && !!busca.volta;
   const base = naVolta ? voltas : ida;
   const cias = ["Todas", ...new Set(base.map(v => v.cia))];
   if (!cias.includes(filtro)) filtro = "Todas";
@@ -180,11 +183,8 @@ function desenhar() {
     + (naVolta ? `<button type="button" class="chip" id="trocarIda">← trocar ida</button>` : "");
   const lista = base.map((v, i) => [v, i]).filter(([v]) => filtro === "Todas" || v.cia === filtro);
   const n = +busca.adultos;
-  const pass = n * (busca.volta ? 2 : 1); // nº de passagens que o preço já cobre
-  const legenda = v => `<b>${busca.volta ? "TOTAL ida e volta" : "TOTAL só ida"}</b> · ${n} pessoa${n > 1 ? "s" : ""}`
-    + (pass > 1 ? `<br>${pass} passagens de ~${brl(v.preco / pass)}` : "");
-  $("#tituloLista").textContent = naVolta ? `Escolha a volta · ${dataBR(busca.volta)}` : `Voos de ida · ${dataBR(busca.ida)}`;
-  $("#lista").innerHTML = lista.length ? lista.map(([v, i]) => cardVoo(v, i, naVolta ? escolhaVolta === v : escolhaIda === v, legenda(v))).join("")
+  $("#tituloLista").textContent = naVolta ? `2. Escolha a volta · ${dataBR(busca.volta)}` : busca.volta ? `1. Escolha a ida · ${dataBR(busca.ida)}` : `Voos · ${dataBR(busca.ida)}`;
+  $("#lista").innerHTML = lista.length ? lista.map(([v, i]) => cardVoo(v, i, naVolta ? escolhaVolta === v : escolhaIda === v, n, naVolta ? "volta" : "ida")).join("")
     : `<div class="msg">Nenhum voo encontrado.</div>`;
   $("#res").hidden = false;
   resumo();
@@ -192,57 +192,55 @@ function desenhar() {
 
 function resumo() {
   const r = $("#resumo");
-  const v = escolhaVolta || (!busca.volta && escolhaIda);
-  if (!v) { r.hidden = true; return; }
-  const n = +busca.adultos;
-  r.innerHTML = `
-    <div class="linha"><span>Ida ${dataBR(escolhaIda.sai.dia)} · ${esc(escolhaIda.cia)}</span><span>${esc(escolhaIda.sai.hora)} → ${esc(escolhaIda.chega.hora)} ${esc(nome(escolhaIda.chega.aero))}</span></div>
-    ${escolhaVolta ? `<div class="linha"><span>Volta ${dataBR(escolhaVolta.sai.dia)} · ${esc(escolhaVolta.cia)}</span><span>${esc(escolhaVolta.sai.hora)} ${esc(nome(escolhaVolta.sai.aero))} → ${esc(escolhaVolta.chega.hora)}</span></div>` : ""}
-    <div class="tot"><span>TOTAL ${busca.volta ? "ida e volta" : "só ida"}<br>${n} pessoa${n > 1 ? "s" : ""}</span><b>${brl(v.preco)}</b></div>
-    <div class="linha" style="color:#b9aea5"><span>Por pessoa (${busca.volta ? "ida + volta" : "só ida"})</span><span>${brl(v.preco / n)}</span></div>
-    ${busca.volta ? `<div class="linha" style="color:#b9aea5"><span>${n * 2} passagens (${n} de ida + ${n} de volta)</span><span>~${brl(v.preco / (n * 2))} cada</span></div>` : ""}
-    ${google ? `<a href="${esc(google)}" target="_blank" rel="noopener">Abrir no Google Flights para comprar</a>` : ""}`;
+  if (!escolhaIda || (busca.volta && !escolhaVolta)) { r.hidden = true; return; }
+  const n = +busca.adultos, pes = `${n} pessoa${n > 1 ? "s" : ""}`;
+  const linha = (rot, v) => `
+    <div class="linha"><span><b style="color:#fff;font-weight:500">${rot} ${dataBR(v.sai.dia)} · ${esc(v.cia)}</b> ${esc(v.voos)}</span><span>${esc(v.sai.hora)} → ${esc(v.chega.hora)}</span></div>
+    <div class="linha" style="color:#b9aea5"><span>${esc(nome(v.sai.aero))} → ${esc(nome(v.chega.aero))}</span><span>${n} × ${brl2(v.preco / n)} = <b style="color:#fff;font-weight:500">${brl2(v.preco)}</b></span></div>`;
+  const total = escolhaIda.preco + (escolhaVolta ? escolhaVolta.preco : 0);
+  r.innerHTML = linha("Ida", escolhaIda) + (escolhaVolta ? linha("Volta", escolhaVolta) : "") + `
+    <div class="tot"><span>TOTAL ${escolhaVolta ? "ida e volta" : "só ida"}<br>${pes}</span><b>${brl2(total)}</b></div>
+    <div class="linha" style="color:#b9aea5"><span>Cada pessoa paga</span><span>${brl2(total / n)}</span></div>
+    ${gIda ? `<a href="${esc(gIda)}" target="_blank" rel="noopener">Comprar a ida no Google Flights</a>` : ""}
+    ${escolhaVolta && gVolta ? `<a href="${esc(gVolta)}" target="_blank" rel="noopener">Comprar a volta no Google Flights</a>` : ""}
+    <div style="margin-top:8px;color:#b9aea5;font-size:12px">Preço do Google Flights neste momento. No site da companhia pode mudar alguns reais na hora de pagar.</div>`;
   r.hidden = false;
 }
 
 $("#form").addEventListener("submit", async e => {
   e.preventDefault();
   busca = { de: $("#de").value, para: $("#para").value, ida: $("#ida").value, volta: $("#volta").value, adultos: $("#adultos").value };
-  escolhaIda = escolhaVolta = null; ida = voltas = []; filtro = "Todas";
+  if (busca.volta && busca.volta < busca.ida) { status("A volta precisa ser depois da ida.", true); return; }
+  escolhaIda = escolhaVolta = null; ida = voltas = []; filtro = "Todas"; gIda = gVolta = "";
   $("#res").hidden = true; $("#resumo").hidden = true; $("#go").disabled = true;
+  $("#cb").href = `https://www.clickbus.com.br/onibus/vitoria-es/sao-paulo-tiete-sp?departureDate=${busca.ida}`;
   carregando("Procurando voos em todas as companhias…");
   try {
-    const d = await chamar(busca);
-    ida = d.voos; google = d.google;
-    let txt = busca.volta ? "O preço de cada voo já é o <b>TOTAL da viagem</b>: ida e volta, todas as pessoas. Toque num voo de ida para escolher a volta." : "Toque num voo para ver o total.";
-    if (d.insight?.typical_price_range) {
-      const [a, b] = d.insight.typical_price_range;
-      const nivel = { low: "baixo", typical: "normal", high: "alto" }[d.insight.price_level] || "";
-      txt = `Preço <b>${nivel}</b> para essas datas. O normal fica entre ${brl(a)} e ${brl(b)}.<br>` + txt;
-    }
-    status(txt);
+    const base = { adultos: busca.adultos };
+    const [di, dv] = await Promise.all([
+      chamar({ ...base, de: busca.de, para: busca.para, ida: busca.ida }),
+      busca.volta ? chamar({ ...base, de: busca.para, para: busca.de, ida: busca.volta }) : null,
+    ]);
+    ida = di.voos; gIda = di.google;
+    if (dv) { voltas = dv.voos; gVolta = dv.google; }
+    status(busca.volta ? "Preço <b>exato de cada passagem</b>, por pessoa. Escolha a ida e depois a volta: pode ser de companhias diferentes." : "Preço exato de cada passagem, por pessoa.");
     desenhar();
   } catch (err) { status(esc(err.message), true); }
   $("#go").disabled = false;
 });
 
-$("#lista").addEventListener("click", async e => {
+$("#lista").addEventListener("click", e => {
   const b = e.target.closest(".voo"); if (!b) return;
   const i = +b.dataset.i;
-  if (escolhaIda && busca.volta) { escolhaVolta = voltas[i]; desenhar(); return; }
-  escolhaIda = ida[i]; escolhaVolta = null;
-  if (!busca.volta) { desenhar(); return; }
-  carregando("Buscando as voltas para essa ida…");
-  try {
-    const d = await chamar({ ...busca, token: escolhaIda.token });
-    voltas = d.voos; filtro = "Todas";
-    status("<b>Não precisa somar:</b> o preço de cada volta já é o TOTAL da ida + volta, para todas as pessoas.");
-    desenhar(); window.scrollTo({ top: $("#res").offsetTop - 10, behavior: "smooth" });
-  } catch (err) { escolhaIda = null; status(esc(err.message), true); }
+  if (escolhaIda && busca.volta) escolhaVolta = voltas[i];
+  else { escolhaIda = ida[i]; escolhaVolta = null; filtro = "Todas"; }
+  desenhar();
+  if (busca.volta && !escolhaVolta) window.scrollTo({ top: $("#res").offsetTop - 10, behavior: "smooth" });
+  else $("#resumo").scrollIntoView({ behavior: "smooth", block: "center" }); // mostra o total assim que a escolha fecha
 });
 
 $("#filtros").addEventListener("click", e => {
-  if (e.target.id === "trocarIda") { escolhaIda = escolhaVolta = null; voltas = []; status("Toque num voo de ida para ver as voltas."); desenhar(); return; }
+  if (e.target.id === "trocarIda") { escolhaIda = escolhaVolta = null; voltas = []; desenhar(); return; }
   const c = e.target.closest("[data-f]"); if (c) { filtro = c.dataset.f; desenhar(); }
 });
 
