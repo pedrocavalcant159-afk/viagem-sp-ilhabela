@@ -195,6 +195,8 @@ $("#tipo").addEventListener("click", e => {
   const c = e.target.closest(".chip"); if (!c) return;
   tipo = c.dataset.t; document.querySelectorAll("#tipo .chip").forEach(x => x.setAttribute("aria-pressed", x === c));
 });
+{ const q = new URLSearchParams(location.search); // vindo da página inicial
+  for (const k of ["cidade", "entrada", "saida"]) if (q.get(k)) $("#" + k).value = q.get(k); }
 $("#form").addEventListener("input", links);
 links();
 </script>

@@ -76,6 +76,12 @@
   .buscar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--ink); color: #fff; text-decoration: none; font-size: 22px; }
   .buscar b { display: block; font-size: 17px; font-weight: 500; }
   .buscar small { display: block; color: #b9aea5; font-size: 13px; }
+  .destino { margin-top: 14px; }
+  .destino label { display: block; color: var(--accent); font-size: 11px; font-weight: 500; letter-spacing: 1.4px; margin-bottom: 6px; }
+  .destino select { width: 100%; font: 500 18px Outfit, sans-serif; color: var(--ink); padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: #faf9f6; -webkit-appearance: none; appearance: none; }
+  .passeio .pp { color: var(--ink); font-size: 17px; font-weight: 500; text-align: right; white-space: nowrap; }
+  .passeio .pp small { display: block; max-width: 150px; color: var(--muted); font-size: 11.5px; font-weight: 400; white-space: normal; }
+  .passeio p { margin: 6px 0 0; font-size: 14px; }
   .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 14px; font-size: 14px; cursor: pointer; }
   .check input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); flex: none; }
 
@@ -116,12 +122,17 @@
 
   <div class="heading">
     <p class="eyebrow">PLANEJAMENTO DA VIAGEM</p>
-    <h1>Vitória → São Paulo → Ilhabela</h1>
-    <p>Quanto custa ir de avião ou de ônibus, o que cada empresa oferece e o total para o casal. Abril de 2027.</p>
+    <h1 id="titulo">Vitória → São Paulo → Ilhabela</h1>
+    <p id="tituloSub">Quanto custa ir de avião ou de ônibus, o que cada empresa oferece e o total para o casal. Abril de 2027.</p>
   </div>
 
-  <a class="buscar" href="busca.html"><span><b>Buscar voos ao vivo</b><small>Preço de agora em todas as companhias, para qualquer data</small></span><span aria-hidden="true">→</span></a>
-  <a class="buscar" href="hoteis.html" style="margin-top:8px"><span><b>Buscar hospedagem</b><small>Hotéis, pousadas e casas em Ilhabela, com o total da estadia</small></span><span aria-hidden="true">→</span></a>
+  <div class="card destino">
+    <label for="destino">PARA ONDE VOCÊS VÃO?</label>
+    <select id="destino"></select>
+  </div>
+
+  <a class="buscar" id="lkVoos" href="busca.html"><span><b>Buscar voos ao vivo</b><small>Preço de agora em todas as companhias, para qualquer data</small></span><span aria-hidden="true">→</span></a>
+  <a class="buscar" id="lkHoteis" href="hoteis.html" style="margin-top:8px"><span><b>Buscar hospedagem</b><small id="lkHoteisSub">Hotéis, pousadas e casas em Ilhabela, com o total da estadia</small></span><span aria-hidden="true">→</span></a>
 
   <h2>Quando</h2>
   <p class="sub">As duas opções têm 8 noites. Toque para trocar.</p>
@@ -131,6 +142,15 @@
   </div>
   <div class="note warn" id="notaData"></div>
 
+  <section id="passeios" hidden>
+    <h2 id="passeiosTitulo">Passeios</h2>
+    <p class="sub" id="passeiosNota"></p>
+    <div id="passeiosLista"></div>
+  </section>
+
+  <div class="note" id="outroDestino" hidden>Para esse destino, use as buscas ao vivo lá em cima: elas já abrem com a cidade e as datas escolhidas. As cotações dos prints, os ônibus e a conta completa do casal foram montados só para Ilhabela. Escolha Ilhabela para ver.</div>
+
+  <div id="planoSP">
   <h2>Como ir até São Paulo</h2>
   <div class="seg" id="modo" style="margin-top:12px">
     <button type="button" data-m="aviao" aria-pressed="true"><b>Avião</b><small>~1h30 de voo</small></button>
@@ -186,6 +206,8 @@
   </div>
 
   <p class="fontes">Fontes: <a href="https://www.decolar.com/passagens-aereas/vix/sao/passagens-aereas-para-sao+paulo-saindo-de-vitoria">Decolar</a>, <a href="https://www.viajanet.com.br/passagens-aereas/vix/sao/passagens-aereas-para-sao+paulo-saindo-de-vitoria">Viajanet</a>, <a href="https://www.momondo.com.br/passagem/vitoria/sao-paulo">Momondo</a>, <a href="https://voezen.com/blog/bagagem-despachada-quanto-custa/">Voezen (malas)</a>, <a href="https://beze.travel/blog/bagagem-de-mao-regras-de-cada-companhia-aerea-no-brasil-2026">Beze (mala de mão)</a>, <a href="https://deonibus.com/passagens-de-onibus/vitoria-es-todos-para-sao-paulo-sp-todos">deonibus</a>, <a href="https://www.buson.com.br/passagem-de-onibus/vitoria-es/sao-paulo-todas-sp">Buson</a>, <a href="https://www.buser.com.br/onibus/vitoria-es/sao-paulo-sp">Buser</a>, <a href="https://guia.melhoresdestinos.com.br/como-chegar-a-ilhabela-229-2987-p.html">Melhores Destinos</a>.</p>
+
+  </div>
 
   <div class="foot">ENTRE NÓS · PLANEJAMENTO DA VIAGEM</div>
 </div>
@@ -349,10 +371,45 @@ function calc() {
     linhas.map(([n, v]) => `<tr><td>${n}</td><td>${brl(v)}</td></tr>`).join("");
 }
 
+// [nome, código do voo, cidade da hospedagem]
+const DESTINOS = [["Ilhabela", "GRU", "Ilhabela"], ["Fortaleza", "FOR", "Fortaleza"], ["Foz do Iguaçu", "IGU", "Foz do Iguaçu"], ["São Paulo", "SAO", "São Paulo"],
+  ["Rio de Janeiro", "RIO", "Rio de Janeiro"], ["Salvador", "SSA", "Salvador"], ["Porto Seguro", "BPS", "Porto Seguro"], ["Maceió", "MCZ", "Maceió"],
+  ["Porto de Galinhas", "REC", "Porto de Galinhas"], ["Natal", "NAT", "Natal"], ["Fernando de Noronha", "FEN", "Fernando de Noronha"],
+  ["Jericoacoara", "FOR", "Jericoacoara"], ["Florianópolis", "FLN", "Florianópolis"], ["Balneário Camboriú", "NVT", "Balneário Camboriú"],
+  ["Gramado", "POA", "Gramado"], ["Bonito", "BYO", "Bonito"]];
+let destino = localStorage.getItem("viagem-destino") || "Ilhabela", PASSEIOS = null;
+// passeios vêm do organizador Entre Nós (mesmo domínio), para não manter duas listas
+import("https://pedrocavalcant159-afk.github.io/Planejamento/lib/viagem.js").then(m => { PASSEIOS = m.PASSEIOS; setDestino(destino); }).catch(() => {});
+$("#destino").innerHTML = DESTINOS.map(([n]) => `<option ${n === destino ? "selected" : ""}>${n}</option>`).join("");
+$("#destino").addEventListener("change", e => setDestino(e.target.value));
+
+function setDestino(n) {
+  const [nomeD, cod, cidade] = DESTINOS.find(x => x[0] === n) || DESTINOS[0];
+  destino = nomeD; localStorage.setItem("viagem-destino", nomeD);
+  const ilha = nomeD === "Ilhabela";
+  $("#titulo").textContent = ilha ? "Vitória → São Paulo → Ilhabela" : `Vitória → ${nomeD}`;
+  $("#tituloSub").textContent = ilha ? "Quanto custa ir de avião ou de ônibus, o que cada empresa oferece e o total para o casal. Abril de 2027."
+    : "Busque passagens e hospedagem com preço de agora, já com o destino e as datas escolhidas. Abril de 2027.";
+  $("#planoSP").hidden = !ilha; $("#outroDestino").hidden = ilha;
+  $("#lkHoteisSub").textContent = `Hotéis, pousadas e casas em ${cidade}, com o total da estadia`;
+  const { ida, volta } = DATAS[d];
+  $("#lkVoos").href = `busca.html?${new URLSearchParams({ para: cod, ida, volta })}`;
+  $("#lkHoteis").href = `hoteis.html?${new URLSearchParams({ cidade, entrada: ida, saida: volta })}`;
+  const info = PASSEIOS && PASSEIOS[nomeD];
+  $("#passeios").hidden = !info;
+  if (info) {
+    $("#passeiosTitulo").textContent = `Passeios em ${nomeD}`;
+    $("#passeiosNota").textContent = `${info.nota} Preços de referência por pessoa (dezembro de 2026): confirme com a agência.`;
+    $("#passeiosLista").innerHTML = info.itens.map(p => `<div class="card passeio"><div class="row"><h3>${p.nome}</h3><span class="pp">${p.preco ? brl(p.preco) : (p.faixa === "grátis" ? "Grátis" : "—")}<small>${p.faixa}</small></span></div>
+      <p class="meta" style="margin:2px 0 0">${p.tipo} · ${p.dur}</p><p>${p.desc}</p><div class="links"><a href="${p.fonte}" target="_blank" rel="noopener">Fonte do preço</a></div></div>`).join("");
+  }
+}
+
 function setData(i) {
   d = i;
   document.querySelectorAll("#datas button").forEach(b => b.setAttribute("aria-pressed", b.dataset.d == i));
   $("#notaData").innerHTML = DATAS[i].txt;
+  setDestino(destino);
   render();
 }
 

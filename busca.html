@@ -146,6 +146,10 @@ for (const [c, n] of CIDADES) if (!NOMES[c] && !/todos/.test(n)) NOMES[c] = n.sp
 for (const [id, padrao] of [["de", "Vitória"], ["para", "São Paulo (todos os aeroportos)"]])
   $("#" + id).innerHTML = CIDADES.map(([c, n]) => `<option value="${c}" ${n === padrao ? "selected" : ""}>${n}</option>`).join("");
 const nome = c => NOMES[c] || c;
+{ const q = new URLSearchParams(location.search); // vindo da página inicial: destino e datas já escolhidos
+  if (q.get("para")) $("#para").value = q.get("para");
+  if (q.get("ida")) $("#ida").value = q.get("ida");
+  if (q.has("volta")) $("#volta").value = q.get("volta"); }
 const TRAD = [[/^Below average legroom/i, "pouco espaço p/ pernas"], [/^Average legroom/i, "espaço p/ pernas normal"], [/^Above average legroom/i, "bom espaço p/ pernas"],
   [/^Wi-Fi for a fee/i, "Wi-Fi pago"], [/^Free Wi-Fi/i, "Wi-Fi grátis"], [/USB/i, "USB na poltrona"], [/^Stream media/i, "filmes no celular"], [/power/i, "tomada"]];
 const traduz = t => { for (const [r, s] of TRAD) if (r.test(t)) return s; return null; };
