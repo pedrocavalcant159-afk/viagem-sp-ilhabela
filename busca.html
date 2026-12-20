@@ -88,14 +88,16 @@
   </div>
 
   <form class="card" id="form">
-    <div class="f"><label for="de">DE</label><input id="de" list="aeros" value="VIX" autocapitalize="characters" autocomplete="off" required /></div>
-    <div class="f"><label for="para">PARA</label><input id="para" list="aeros" value="SAO" autocapitalize="characters" autocomplete="off" required /></div>
-    <datalist id="aeros">
-      <option value="VIX">Vitória</option><option value="SAO">São Paulo (todos)</option>
-      <option value="GRU">Guarulhos</option><option value="CGH">Congonhas</option><option value="VCP">Campinas (Viracopos)</option>
-      <option value="SJK">São José dos Campos</option><option value="RIO">Rio (todos)</option>
-      <option value="BSB">Brasília</option><option value="CNF">Belo Horizonte</option><option value="SSA">Salvador</option>
-    </datalist>
+    <div class="f full"><label for="de">SAINDO DE</label><select id="de">
+        <option value="VIX">Vitória</option><option value="SAO">São Paulo (todos os aeroportos)</option>
+        <option value="GRU">São Paulo · Guarulhos</option><option value="CGH">São Paulo · Congonhas</option><option value="VCP">Campinas · Viracopos</option>
+        <option value="SJK">São José dos Campos</option><option value="RIO">Rio de Janeiro (todos)</option>
+        <option value="BSB">Brasília</option><option value="CNF">Belo Horizonte · Confins</option><option value="SSA">Salvador</option></select></div>
+    <div class="f full"><label for="para">INDO PARA</label><select id="para">
+        <option value="VIX">Vitória</option><option value="SAO" selected>São Paulo (todos os aeroportos)</option>
+        <option value="GRU">São Paulo · Guarulhos</option><option value="CGH">São Paulo · Congonhas</option><option value="VCP">Campinas · Viracopos</option>
+        <option value="SJK">São José dos Campos</option><option value="RIO">Rio de Janeiro (todos)</option>
+        <option value="BSB">Brasília</option><option value="CNF">Belo Horizonte · Confins</option><option value="SSA">Salvador</option></select></div>
     <div class="f"><label for="ida">IDA</label><input id="ida" type="date" value="2027-04-19" required /></div>
     <div class="f"><label for="volta">VOLTA</label><input id="volta" type="date" value="2027-04-27" /></div>
     <div class="f full"><label for="adultos">PESSOAS</label>
@@ -138,6 +140,9 @@ const brl = n => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL",
 const dur = m => m == null ? "" : `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`;
 const dataBR = s => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : "";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const NOMES = { VIX: "Vitória", GRU: "Guarulhos", CGH: "Congonhas", VCP: "Campinas", SJK: "S. J. dos Campos", GIG: "Galeão (Rio)", SDU: "Santos Dumont (Rio)",
+  BSB: "Brasília", CNF: "Confins (BH)", SSA: "Salvador", REC: "Recife", FOR: "Fortaleza", CWB: "Curitiba", POA: "Porto Alegre", FLN: "Florianópolis" };
+const nome = c => NOMES[c] || c;
 const TRAD = [[/^Below average legroom/i, "pouco espaço p/ pernas"], [/^Average legroom/i, "espaço p/ pernas normal"], [/^Above average legroom/i, "bom espaço p/ pernas"],
   [/^Wi-Fi for a fee/i, "Wi-Fi pago"], [/^Free Wi-Fi/i, "Wi-Fi grátis"], [/USB/i, "USB na poltrona"], [/^Stream media/i, "filmes no celular"], [/power/i, "tomada"]];
 const traduz = t => { for (const [r, s] of TRAD) if (r.test(t)) return s; return null; };
@@ -155,12 +160,12 @@ function carregando(txt) { $("#status").innerHTML = `<div class="carregando">${t
 
 function cardVoo(v, i, sel, porPessoa) {
   const extras = v.extras.map(traduz).filter(Boolean).join(" · ");
-  const esc_ = v.escalas.length ? `<span class="tag esc">${v.escalas.length} escala${v.escalas.length > 1 ? "s" : ""}: ${v.escalas.map(e => esc(e.aero)).join(", ")}</span>` : `<span class="tag">direto</span>`;
+  const esc_ = v.escalas.length ? `<span class="tag esc">${v.escalas.length} escala${v.escalas.length > 1 ? "s" : ""}: ${v.escalas.map(e => esc(nome(e.aero))).join(", ")}</span>` : `<span class="tag">direto</span>`;
   const diaSeg = v.chega.dia && v.chega.dia !== v.sai.dia ? " (+1)" : "";
   return `<button type="button" class="voo ${sel ? "sel" : ""}" data-i="${i}" aria-pressed="${sel}">
     <div class="l1">${v.logo ? `<img src="${esc(v.logo)}" alt="" loading="lazy">` : ""}<span class="cia">${esc(v.cia)}</span>
       <span class="preco">${brl(v.preco)}<small>${porPessoa}</small></span></div>
-    <div class="hora"><b>${esc(v.sai.hora)}</b><span>${esc(v.sai.aero)}</span><i><em>${dur(v.duracao)}</em></i><b>${esc(v.chega.hora)}${diaSeg}</b><span>${esc(v.chega.aero)}</span></div>
+    <div class="hora"><b>${esc(v.sai.hora)}</b><span>${esc(nome(v.sai.aero))}</span><i><em>${dur(v.duracao)}</em></i><b>${esc(v.chega.hora)}${diaSeg}</b><span>${esc(nome(v.chega.aero))}</span></div>
     <div class="det">${esc(v.voos)} ${esc_}${extras ? ` · ${extras}` : ""}</div>
   </button>`;
 }
@@ -188,8 +193,8 @@ function resumo() {
   if (!v) { r.hidden = true; return; }
   const n = +busca.adultos;
   r.innerHTML = `
-    <div class="linha"><span>Ida ${dataBR(escolhaIda.sai.dia)} · ${esc(escolhaIda.cia)}</span><span>${esc(escolhaIda.sai.hora)} → ${esc(escolhaIda.chega.hora)} ${esc(escolhaIda.chega.aero)}</span></div>
-    ${escolhaVolta ? `<div class="linha"><span>Volta ${dataBR(escolhaVolta.sai.dia)} · ${esc(escolhaVolta.cia)}</span><span>${esc(escolhaVolta.sai.hora)} ${esc(escolhaVolta.sai.aero)} → ${esc(escolhaVolta.chega.hora)}</span></div>` : ""}
+    <div class="linha"><span>Ida ${dataBR(escolhaIda.sai.dia)} · ${esc(escolhaIda.cia)}</span><span>${esc(escolhaIda.sai.hora)} → ${esc(escolhaIda.chega.hora)} ${esc(nome(escolhaIda.chega.aero))}</span></div>
+    ${escolhaVolta ? `<div class="linha"><span>Volta ${dataBR(escolhaVolta.sai.dia)} · ${esc(escolhaVolta.cia)}</span><span>${esc(escolhaVolta.sai.hora)} ${esc(nome(escolhaVolta.sai.aero))} → ${esc(escolhaVolta.chega.hora)}</span></div>` : ""}
     <div class="tot"><span>Total para ${n} pessoa${n > 1 ? "s" : ""}</span><b>${brl(v.preco)}</b></div>
     <div class="linha" style="color:#b9aea5"><span>Por pessoa</span><span>${brl(v.preco / n)}</span></div>
     ${google ? `<a href="${esc(google)}" target="_blank" rel="noopener">Abrir no Google Flights para comprar</a>` : ""}`;
@@ -198,7 +203,7 @@ function resumo() {
 
 $("#form").addEventListener("submit", async e => {
   e.preventDefault();
-  busca = { de: $("#de").value.trim().toUpperCase(), para: $("#para").value.trim().toUpperCase(), ida: $("#ida").value, volta: $("#volta").value, adultos: $("#adultos").value };
+  busca = { de: $("#de").value, para: $("#para").value, ida: $("#ida").value, volta: $("#volta").value, adultos: $("#adultos").value };
   escolhaIda = escolhaVolta = null; ida = voltas = []; filtro = "Todas";
   $("#res").hidden = true; $("#resumo").hidden = true; $("#go").disabled = true;
   carregando("Procurando voos em todas as companhias…");
